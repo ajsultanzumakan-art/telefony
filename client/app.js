@@ -1,4 +1,4 @@
-const API=window.API_BASE||'',RC=['#8a8f98','#3ddc84','#3b9dff','#a95cff','#ffc933','#ff3b4e','#ff4df0'];
+const API='',RC=['#8a8f98','#3ddc84','#3b9dff','#a95cff','#ffc933','#ff3b4e','#ff4df0'];
 let T=localStorage.t||'offline-local',C,me,shop,tab='shop',sort='p',up={f:null,t:null},lb='worth',lbr=[],off=0,out='';
 
 let localSave=(()=>{try{return JSON.parse(localStorage.getItem('telefony_save'))}catch(e){return null}})();
