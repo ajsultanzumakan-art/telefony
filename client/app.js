@@ -191,8 +191,14 @@ function tick() {
   const timer=$('#refreshTimer');if(timer)timer.textContent=m+':'+s;
   if(left===0){featuredOffset=(featuredOffset+1)%Math.max(1,P.length);refreshAt=Date.now()+120000;if(tab==='shop')render();}
 }
-document.addEventListener('DOMContentLoaded',()=>{
-  const root=$('#app');root.addEventListener('click',handleClick);$('#nav').addEventListener('click',handleClick);render();setInterval(tick,1000);
-});
-if(document.readyState!=='loading'){const root=$('#app');root.addEventListener('click',handleClick);render();setInterval(tick,1000);}
+function init(){
+  if(window.__telefonyInit)return;window.__telefonyInit=true;
+  const root=$('#app'),navigation=$('#nav');
+  if(!root||!navigation)return;
+  root.addEventListener('click',handleClick);
+  navigation.addEventListener('click',handleClick);
+  render();setInterval(tick,1000);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+else init();
 })();
