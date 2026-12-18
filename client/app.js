@@ -6,7 +6,7 @@ const COLORS = ['#858b98','#35c979','#3898ff','#b36bff','#ffc83d','#ff4c62','#ff
 const KEY = 'telefony_offline_save_v2';
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(Number(n)||0).toLocaleString('ru-RU') + ' ₸';
-const fresh = () => ({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,market:{},shopIds:[],condition:{},nextRefreshAt:Date.now()+120000,created:Date.now()});
+const fresh = () => ({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,market:{},shopIds:[],condition:{},faults:{},nextRefreshAt:Date.now()+120000,created:Date.now()});
 function cleanSave(x) {
   if (!x || typeof x !== 'object') return fresh();
   const s = fresh();
@@ -18,7 +18,7 @@ function cleanSave(x) {
   }
   s.seen = Array.isArray(x.seen) ? [...new Set(x.seen.filter(id => Number.isInteger(+id) && P[+id]).map(Number))] : [];
   for (const k of ['clicks','cases','upgrades']) s[k] = Math.min(1e15,Math.max(0,Number.isFinite(Number(x[k]))?Number(x[k]):0));
-  s.condition = {}; if(x.condition&&typeof x.condition==='object') for(const [k,v] of Object.entries(x.condition)){const id=Number(k);if(P[id]&&Number.isFinite(+v))s.condition[id]=Math.max(0,Math.min(100,Math.round(+v)));}
+  s.condition = {}; if(x.condition&&typeof x.condition==='object') for(const [k,v] of Object.entries(x.condition)){const id=Number(k);if(P[id]&&Number.isFinite(+v))s.condition[id]=Math.max(0,Math.min(100,Math.round(+v)));}\n   s.faults={}; if(x.faults&&typeof x.faults==='object') for(const [k,v] of Object.entries(x.faults)){const id=Number(k);if(P[id]&&Array.isArray(v))s.faults[id]=[...new Set(v.filter(z=>['screen','battery','camera','port','speaker'].includes(z)))];}
   s.market = {};
   if (x.market && typeof x.market === 'object') for (const [k,v] of Object.entries(x.market)) { const id=Number(k); if (P[id] && Number.isFinite(+v)) s.market[id]=Math.max(Math.round(P[id].launchPrice*.6),Math.min(Math.round(P[id].launchPrice*1.15),Math.round(+v))); }
   s.shopIds = Array.isArray(x.shopIds) ? [...new Set(x.shopIds.map(Number).filter(id=>Number.isInteger(id)&&P[id]))].slice(0,12) : [];
@@ -93,14 +93,14 @@ function nav() {
   $('#nav').innerHTML=items.map(([k,i,t])=>'<button class="'+(tab===k?'on':'')+'" data-tab="'+k+'"><span>'+i+'</span>'+t+'</button>').join('');
 }
 
-let worldPlace='street', mallFloor=1;
+let worldPlace='street', mallFloor=1, worldEngine=null;
 const BRANDS=['Apple','Samsung','Xiaomi','Redmi','POCO','Vivo','iQOO','OnePlus','OPPO','Realme','Google','Honor','Tecno','Infinix'];
 function worldView(){
   const brandTiles=BRANDS.map(b=>'<button class="brand-tile" data-brand="'+b+'"><span class="brand-logo">'+b.slice(0,1)+'</span><b>'+b+'</b><small>Смартфоны и аксессуары</small></button>').join('');
   const owned=Object.keys(S.inv).filter(id=>S.inv[id]>0&&P[+id]);
-  const repairCards=owned.map(id=>{const p=P[+id];return '<article class="repair-device"><b>📱 '+p.n+'</b><small>В наличии: '+S.inv[id]+' · состояние: '+(S.condition?.[id]??75)+'%</small><button class="s" data-diagnose="'+id+'">Диагностика · 5 000 ₸</button><button class="b" data-home-repair="'+id+'">Починить дома</button></article>';}).join('');
+  const partNames={screen:'Экран',battery:'Батарея',camera:'Камера',port:'Разъём зарядки',speaker:'Динамик'}; const repairCards=owned.map(id=>{const p=P[+id],faults=S.faults?.[id]||[];const tools=faults.map(part=>'<div class="repair-tool-row"><span>⚠️ '+partNames[part]+'</span><button class="b" data-fix="'+id+'" data-part="'+part+'">'+({screen:'🧲 Замена экрана',battery:'🔋 Комплект батареи',camera:'📷 Модуль камеры',port:'🪛 Ремонт разъёма',speaker:'🔊 Динамик'}[part])+' · '+fmt(({screen:18000,battery:12000,camera:15000,port:9000,speaker:7000}[part]))+'</button></div>').join('');return '<article class="repair-device"><b>📱 '+p.n+'</b><small>В наличии: '+S.inv[id]+' · состояние: '+(S.condition?.[id]??75)+'%</small><p>'+(faults.length?'Неисправности: '+faults.map(x=>partNames[x]).join(', '):'✅ Серьёзных неисправностей не обнаружено')+'</p><button class="s" data-diagnose="'+id+'">🔬 Проверить · 5 000 ₸</button>'+(tools||'<small>Телефон уже исправен.</small>')+'</article>';}).join('');
   if(worldPlace==='street') return '<h2>🌆 Твой район</h2><section class="world-scene"><div class="skyline">АСТАНА · ТВОЙ БИЗНЕС</div><div class="road"></div><div class="place-grid"><button class="place-card home-place" data-place="home"><span>🏠</span><b>ТВОЙ ДОМ</b><small>Личная мастерская</small></button><button class="place-card mall-place" data-place="mall"><span>🏬</span><b>ТЦ АДК</b><small>2 этажа магазинов и сервисов</small></button><button class="place-card market-place" data-place="market"><span>🧍</span><b>Уличный рынок</b><small>Покупка техники у людей</small></button></div></section><section class="panel"><b>📍 Карта района</b><p class="muted">Передвигайся между домом, рынком и торговым центром. Развивай свой бизнес.</p><p>Баланс: <b>'+fmt(S.money)+'</b> · Техника: <b>'+total()+'</b></p></section>';
-  if(worldPlace==='home') return '<div class="world-head"><button class="s" data-place="street">← На улицу</button><span>🏠 ТВОЙ ДОМ</span></div><section class="home-room"><div class="room-label">ЛИЧНАЯ МАСТЕРСКАЯ</div><div class="workbench">🔧<br><b>РАБОЧИЙ СТОЛ</b><small>Инструменты · детали · диагностика</small></div><div class="room-shelf">📦 Запчасти　🔋 Батареи　📱 Доноры</div></section><h3>Техника для ремонта</h3><p class="muted">Чини дома дешевле, но нужны деньги на детали.</p><div class="repair-list">'+(repairCards||'<section class="panel">Пока нет техники. Купи телефон в АДК или на рынке.</section>')+'</div>';
+  if(worldPlace==='home') return '<div class="world-head"><button class="s" data-place="street">← На улицу</button><span>🏠 ТВОЙ ДОМ · МАСТЕРСКАЯ</span></div><section class="home-room"><div class="room-label">РАБОЧИЙ СТОЛ · ИНСТРУМЕНТЫ</div><div class="tool-shelf"><span>🪛 Отвёртки</span><span>🔋 Набор батарей</span><span>🧰 Набор инструментов</span><span>🔬 Диагностический тестер</span><span>🧲 Присоска для экрана</span><span>🧴 Чистка разъёмов</span></div><p class="repair-hint">💡 Подсказка: выбери телефон, посмотри неисправности и нажми инструмент с подходящей деталью. Это игровые действия, не инструкция по ремонту настоящего телефона.</p></section><h3>Техника для ремонта</h3><div class="repair-list">'+(repairCards||'<section class="panel">Пока нет техники. Купи телефон в АДК или на рынке.</section>')+'</div>';
   if(worldPlace==='mall') {
     const shops = mallFloor===1 ? '<h3>Магазины смартфонов</h3><div class="brand-grid">'+brandTiles+'</div><p class="muted">Магазины расположены в два ряда: слева и справа.</p>' : '<h3>Сервисные центры брендов</h3><div class="brand-grid">'+BRANDS.map(b=>'<button class="brand-tile" data-service="'+b+'"><span class="brand-logo">🛠</span><b>'+b+'</b><small>Официальная диагностика</small></button>').join('')+'</div><section class="hasbik"><div class="hasbik-title">🧢 РЕМОНТ ХАСБИКА</div><p>Очень низкие цены. Но качество никто не гарантирует.</p><button class="b" data-hasbik="1">Попробовать дешёвый ремонт</button><small>Возможны обман, потеря телефона или неудачный ремонт.</small></section>';
     return '<div class="world-head"><button class="s" data-place="street">← В район</button><span>🏬 ТЦ «АДК»</span></div><div class="mall-banner"><b>АДК</b><small>ТОРГОВО-РАЗВЛЕКАТЕЛЬНЫЙ ЦЕНТР</small></div><div class="floor-switch"><button class="'+(mallFloor===1?'selected':'')+'" data-floor="1">1 ЭТАЖ · МАГАЗИНЫ</button><button class="'+(mallFloor===2?'selected':'')+'" data-floor="2">2 ЭТАЖ · СЕРВИС</button></div><section class="mall-floor"><div class="mall-rail">◀ ЛЕВЫЙ РЯД <span>ПРАВЫЙ РЯД ▶</span></div>'+shops+'</section>';
@@ -114,7 +114,76 @@ function worldView(){
   return '<button class="s" data-place="street">← Назад</button>';
 }
 
-function render() {
+
+const WORLD={x:365,y:360,carX:335,carY:405,inCar:false,keys:{},last:0,raf:0,ctx:null,canvas:null};
+function stopWorld(){if(WORLD.raf)cancelAnimationFrame(WORLD.raf);WORLD.raf=0;if(WORLD.cleanup)WORLD.cleanup();if(WORLD.keyCleanup)WORLD.keyCleanup();WORLD.canvas=null;}
+function startWorld(){
+  stopWorld(); const canvas=$('#cityCanvas');if(!canvas)return;WORLD.canvas=canvas;WORLD.ctx=canvas.getContext('2d');
+  const resize=()=>{const dpr=Math.min(2,window.devicePixelRatio||1),w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);WORLD.ctx.setTransform(dpr,0,0,dpr,0,0);};
+  resize();WORLD.resize=resize;window.addEventListener('resize',resize);
+  const down=e=>{const b=e.target.closest('[data-move]');if(!b)return;e.preventDefault();WORLD.keys[b.dataset.move]=true;};
+  const up=e=>{const b=e.target.closest('[data-move]');if(b)WORLD.keys[b.dataset.move]=false;};
+  canvas.parentElement.addEventListener('pointerdown',down);window.addEventListener('pointerup',up);
+  WORLD.cleanup=()=>{window.removeEventListener('resize',resize);canvas.parentElement.removeEventListener('pointerdown',down);window.removeEventListener('pointerup',up);};
+  $('#carToggle')?.addEventListener('click',toggleCar);$('#worldInteract')?.addEventListener('click',interactWorld);
+  const keydown=e=>{const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(map[e.key]){WORLD.keys[map[e.key]]=true;e.preventDefault();}if(e.key==='e'||e.key==='Enter')interactWorld();};
+  const keyup=e=>{const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(map[e.key])WORLD.keys[map[e.key]]=false;};
+  window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);WORLD.keyCleanup=()=>{window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);};
+  WORLD.last=performance.now();WORLD.raf=requestAnimationFrame(worldFrame);
+}
+function toggleCar(){
+ if(WORLD.inCar){WORLD.inCar=false;WORLD.x=WORLD.carX+35;WORLD.y=WORLD.carY+12;toast('Ты вышел из машины');}
+ else if(Math.hypot(WORLD.x-WORLD.carX,WORLD.y-WORLD.carY)<95){WORLD.inCar=true;toast('Ты сел в машину. Можно ехать!');}
+ else toast('Подойди к своей машине поближе.');
+ const b=$('#carToggle');if(b)b.textContent=WORLD.inCar?'🚶 Выйти из машины':'🚗 Сесть в машину';
+}
+function interactWorld(){
+ const spots=[{x:185,y:270,name:'home',label:'Твой дом'},{x:965,y:265,name:'mall',label:'ТЦ АДК'},{x:610,y:465,name:'market',label:'Уличный рынок'}];
+ const p=spots.sort((a,b)=>Math.hypot(WORLD.x-a.x,WORLD.y-a.y)-Math.hypot(WORLD.x-b.x,WORLD.y-b.y))[0];
+ if(Math.hypot(WORLD.x-p.x,WORLD.y-p.y)>(WORLD.inCar?130:85)){toast('Подойди или подъедь ближе к зданию.');return;}
+ if(WORLD.inCar){WORLD.inCar=false;WORLD.x=WORLD.carX+30;WORLD.y=WORLD.carY+10;}
+ worldPlace=p.name;render();
+}
+function poly(ctx,pts,fill,stroke){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}}
+function isoBuilding(ctx,x,y,w,h,color,label){
+ poly(ctx,[[x,y],[x+w*.42,y-26],[x+w,y],[x+w*.58,y+28]],'#607080');
+ poly(ctx,[[x,y],[x+w*.58,y+28],[x+w*.58,y+28-h],[x,y-h]],color);
+ poly(ctx,[[x+w*.58,y+28],[x+w,y],[x+w,y-h],[x+w*.58,y+28-h]],'#23364b');
+ poly(ctx,[[x,y-h],[x+w*.42,y-26-h],[x+w,y-h],[x+w*.58,y+28-h]],'#b7c6d4');
+ ctx.fillStyle='#eff7ff';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText(label,x+w*.5,y-h-12);
+ for(let i=0;i<3;i++){ctx.fillStyle='#8ddcf2';ctx.fillRect(x+18+i*34,y-h+45,22,30);}
+}
+function drawPerson(ctx,x,y){
+ ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x,y+8,12,5,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#263b70';ctx.fillRect(x-8,y-18,16,22);ctx.fillStyle='#eac39b';ctx.beginPath();ctx.arc(x,y-25,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#17233a';ctx.fillRect(x-8,y-31,16,5);ctx.fillStyle='#111827';ctx.fillRect(x-7,y+2,5,10);ctx.fillRect(x+2,y+2,5,10);
+}
+function drawCar(ctx,x,y){
+ ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+12,34,10,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#b51f38';ctx.beginPath();ctx.roundRect(x-34,y-14,68,28,9);ctx.fill();ctx.fillStyle='#dcecf5';ctx.beginPath();ctx.roundRect(x-19,y-22,38,20,6);ctx.fill();ctx.fillStyle='#182538';ctx.fillRect(x-14,y-19,12,14);ctx.fillRect(x+2,y-19,12,14);ctx.fillStyle='#090d14';ctx.beginPath();ctx.arc(x-21,y+12,7,0,7);ctx.arc(x+21,y+12,7,0,7);ctx.fill();
+}
+function worldFrame(now){
+ if(!WORLD.canvas||tab!=='world'||worldPlace!=='street')return;
+ const ctx=WORLD.ctx,w=WORLD.canvas.clientWidth,h=WORLD.canvas.clientHeight,dt=Math.min(.05,(now-WORLD.last)/1000);WORLD.last=now;
+ const speed=WORLD.inCar?260:135,dx=(WORLD.keys.right?1:0)-(WORLD.keys.left?1:0),dy=(WORLD.keys.down?1:0)-(WORLD.keys.up?1:0),len=Math.hypot(dx,dy)||1;
+ WORLD.x=Math.max(35,Math.min(1160,WORLD.x+dx/len*speed*dt));WORLD.y=Math.max(120,Math.min(580,WORLD.y+dy/len*speed*dt));
+ if(WORLD.inCar){WORLD.carX=WORLD.x;WORLD.carY=WORLD.y;}
+ const camX=Math.max(0,Math.min(1200-w,WORLD.x-w/2)),camY=Math.max(0,Math.min(700-h,WORLD.y-h/2));
+ ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(-camX,-camY);
+ ctx.fillStyle='#91b4a0';ctx.fillRect(0,0,1200,700);
+ for(let y=0;y<700;y+=55)for(let x=0;x<1200;x+=55){ctx.fillStyle=((x+y)/55)%2?'#86a991':'#7fa18a';ctx.fillRect(x,y,54,54);}
+ ctx.fillStyle='#343b45';ctx.fillRect(0,330,1200,110);ctx.fillStyle='#e9dfae';for(let x=0;x<1200;x+=80)ctx.fillRect(x,383,42,4);
+ ctx.fillStyle='#66717b';ctx.fillRect(150,230,100,100);ctx.fillRect(910,215,130,115);ctx.fillRect(550,430,120,75);
+ isoBuilding(ctx,115,300,135,105,'#bd956d','ТВОЙ ДОМ');isoBuilding(ctx,870,310,190,185,'#477da9','ТЦ АДК');isoBuilding(ctx,535,470,125,80,'#aa8055','РЫНОК');
+ for(let i=0;i<20;i++){const x=35+i*61,y=130+(i%3)*160;if(x>270&&x<340||x>850&&x<1080)continue;ctx.fillStyle='#76553d';ctx.fillRect(x-4,y,8,20);ctx.fillStyle=i%2?'#32754c':'#3e8957';ctx.beginPath();ctx.arc(x,y-8,17,0,7);ctx.fill();}
+ if(!WORLD.inCar)drawCar(ctx,WORLD.carX,WORLD.carY);
+ if(WORLD.inCar)drawCar(ctx,WORLD.x,WORLD.y);else drawPerson(ctx,WORLD.x,WORLD.y);
+ ctx.restore();
+ const near=[['home',185,270,'Твой дом'],['mall',965,265,'ТЦ АДК'],['market',610,465,'Рынок']].sort((a,b)=>Math.hypot(WORLD.x-a[1],WORLD.y-a[2])-Math.hypot(WORLD.x-b[1],WORLD.y-b[2]))[0];
+ const label=$('#worldPlaceLabel');if(label)label.textContent='Ближайшее: '+near[3];
+ const status=$('#worldStatus');if(status)status.textContent=WORLD.inCar?'🚗 За рулём':'🧍 Пешком';
+ WORLD.raf=requestAnimationFrame(worldFrame);
+}
+
   const root=$('#app'); if(!root)return;
   let html=header();
   if(tab==='world') html+=worldView();
@@ -139,7 +208,7 @@ function render() {
   if(tab==='account') {
     html+='<h2>Профиль</h2><section class="panel"><h3>Статистика</h3><p>Баланс: <b>'+fmt(S.money)+'</b></p><p>Коллекция: '+S.seen.length+'/'+P.length+'</p><p>Телефонов: '+total()+'</p><p>Стоимость: '+fmt(worth())+'</p><p>Кейсов открыто: '+S.cases+' · апгрейдов: '+S.upgrades+'</p><button class="s" id="backup">Экспорт сохранения</button> <button class="s" id="restore">Импорт сохранения</button><input type="file" id="file" accept="application/json" hidden></section><section class="panel"><h3>Панель создателя</h3><p class="muted">Выдача денег и телефонов действует только в этом локальном сохранении.</p><button class="s" id="creator">'+(creator?'Скрыть':'Открыть')+'</button>'+(creator?'<label>Сумма тенге<input id="grantMoney" type="number" value="1000000" min="0"></label><button class="b" id="grant">Начислить деньги</button><label>Телефон<select id="grantPhone">'+P.map(p=>'<option value="'+p.id+'">'+p.n+'</option>').join('')+'</select></label><label>Количество<input id="grantCount" type="number" value="1" min="1" max="100"></label><button class="b" id="grantPhoneBtn">Выдать телефон</button><button class="s danger" id="reset">Сбросить прогресс</button>':'')+'</section>';
   }
-  root.innerHTML=html; nav(); bindPage();
+  root.innerHTML=html; nav(); bindPage(); if(tab==='world'&&worldPlace==='street')startWorld(); else stopWorld();
 }
 function bindPage() {
   $('#soundToggle')?.addEventListener('click',toggleSound);
@@ -229,9 +298,9 @@ function handleClick(e) {
   if(b.dataset.floor){mallFloor=+b.dataset.floor;render();return;}
   if(b.dataset.brand){window.TFBrand=b.dataset.brand;worldPlace='brand';render();return;}
   if(b.dataset.service){window.TFBrand=b.dataset.service;worldPlace='service';render();return;}
-  if(b.dataset.worldBuy!==undefined){const p=P[+b.dataset.worldBuy];if(!p)return;if(S.money<cost(p))return toast('Не хватает денег');S.money-=cost(p);addPhone(p.id);save();render();toast('Покупка оформлена: '+p.n);return;}
-  if(b.dataset.diagnose!==undefined){const id=+b.dataset.diagnose;if(S.money<5000)return toast('Не хватает денег на диагностику');if(!S.inv[id])return;S.money-=5000;const q=S.condition?.[id]??75;save();render();toast(P[id].n+': состояние '+q+'%. '+(q<60?'Есть серьёзные неисправности.':'Можно перепродавать или улучшить.'));return;}
-  if(b.dataset.homeRepair!==undefined){const id=+b.dataset.homeRepair;if(!S.inv[id])return;const fee=Math.max(2500,Math.round(price(P[id])*.12));if(S.money<fee)return toast('Не хватает денег на детали: '+fmt(fee));S.money-=fee;if(!S.condition)S.condition={};S.condition[id]=Math.min(100,(S.condition[id]??70)+35);save();render();toast('Ремонт дома завершён. Состояние: '+S.condition[id]+'%');return;}
+  if(b.dataset.worldBuy!==undefined){const p=P[+b.dataset.worldBuy];if(!p)return;const fee=cost(p);if(S.money<fee)return toast('Не хватает денег');S.money-=fee;addPhone(p.id);const broken=Math.random()<.38;S.condition[p.id]=broken?Math.floor(25+Math.random()*42):Math.floor(78+Math.random()*22);S.faults[p.id]=broken?['screen','battery','camera','port','speaker'].sort(()=>Math.random()-.5).slice(0,1+Math.floor(Math.random()*2)):[];save();render();toast(broken?'Куплено: '+p.n+'. Внимание: есть неисправности!':'Куплено: '+p.n+'. Телефон в хорошем состоянии.');return;}
+  if(b.dataset.diagnose!==undefined){const id=+b.dataset.diagnose;if(S.money<5000)return toast('Не хватает денег на диагностику');if(!S.inv[id])return;S.money-=5000;const q=S.condition?.[id]??75,parts=S.faults?.[id]||[];save();render();toast(P[id].n+': состояние '+q+'%. '+(parts.length?'Неисправности: '+parts.join(', '):'Критичных неисправностей нет.'));return;}
+  if(b.dataset.fix!==undefined){const id=+b.dataset.fix,part=b.dataset.part,fees={screen:18000,battery:12000,camera:15000,port:9000,speaker:7000};if(!S.inv[id]||!S.faults?.[id]?.includes(part))return;const fee=fees[part];if(S.money<fee)return toast('Не хватает денег на инструмент и запчасть: '+fmt(fee));S.money-=fee;S.faults[id]=S.faults[id].filter(x=>x!==part);S.condition[id]=Math.min(100,(S.condition[id]??50)+Math.ceil(45/(1+(S.faults[id].length))));save();render();toast('Готово! Неисправность устранена. Состояние '+S.condition[id]+'%');return;}
   if(b.dataset.hasbik!==undefined){const ids=Object.keys(S.inv).filter(id=>S.inv[id]>0);if(!ids.length)return toast('Нужен телефон для ремонта');const id=+ids[Math.floor(Math.random()*ids.length)];if(S.money<3000)return toast('Нужно 3 000 ₸ на ремонт');S.money-=3000;const roll=Math.random();if(roll<.22){S.inv[id]--;toast('Хасбик пропал с телефоном!');}else if(roll<.42){toast('Похоже, тебя обманули. Ремонт не сделан.');}else{if(!S.condition)S.condition={};S.condition[id]=Math.min(100,(S.condition[id]??60)+45);toast('Хасбик починил '+P[id].n+' за копейки!');}save();render();return;}
   if(b.dataset.buy!==undefined){const p=P[+b.dataset.buy];if(!p)return;if(S.money<cost(p))return toast('Не хватает денег');S.money-=cost(p);addPhone(p.id);tone(620);render();toast('Куплено: '+p.n);return;}
   if(b.dataset.sell!==undefined){const id=+b.dataset.sell;if(!S.inv[id])return;S.inv[id]--;S.money+=resale(P[id]);save();tone(480);render();toast('Продано по оценке состояния: '+fmt(resale(P[id])));return;}
