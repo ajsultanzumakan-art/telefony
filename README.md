@@ -17,3 +17,6 @@
 
 ## Важно
 Цены используются только для игрового баланса и не являются актуальными рыночными ценами. Изображения смартфонов в этой версии — стилизованные CSS-макеты, а не официальные фотографии устройств. Сохранение привязано к браузеру и устройству; для совместной игры между разными устройствами нужен отдельный сервер и аккаунты.
+
+
+Android APK is built automatically by GitHub Actions when the Android app files change. The debug APK is uploaded as the `telefony-debug-apk` workflow artifact.
