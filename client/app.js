@@ -18,7 +18,8 @@ function cleanSave(x) {
   }
   s.seen = Array.isArray(x.seen) ? [...new Set(x.seen.filter(id => Number.isInteger(+id) && P[+id]).map(Number))] : [];
   for (const k of ['clicks','cases','upgrades']) s[k] = Math.min(1e15,Math.max(0,Number.isFinite(Number(x[k]))?Number(x[k]):0));
-  s.condition = {}; if(x.condition&&typeof x.condition==='object') for(const [k,v] of Object.entries(x.condition)){const id=Number(k);if(P[id]&&Number.isFinite(+v))s.condition[id]=Math.max(0,Math.min(100,Math.round(+v)));}\n   s.faults={}; if(x.faults&&typeof x.faults==='object') for(const [k,v] of Object.entries(x.faults)){const id=Number(k);if(P[id]&&Array.isArray(v))s.faults[id]=[...new Set(v.filter(z=>['screen','battery','camera','port','speaker'].includes(z)))];}
+  s.condition = {}; if(x.condition&&typeof x.condition==='object') for(const [k,v] of Object.entries(x.condition)){const id=Number(k);if(P[id]&&Number.isFinite(+v))s.condition[id]=Math.max(0,Math.min(100,Math.round(+v)));}
+   s.faults={}; if(x.faults&&typeof x.faults==='object') for(const [k,v] of Object.entries(x.faults)){const id=Number(k);if(P[id]&&Array.isArray(v))s.faults[id]=[...new Set(v.filter(z=>['screen','battery','camera','port','speaker'].includes(z)))];}
   s.market = {};
   if (x.market && typeof x.market === 'object') for (const [k,v] of Object.entries(x.market)) { const id=Number(k); if (P[id] && Number.isFinite(+v)) s.market[id]=Math.max(Math.round(P[id].launchPrice*.6),Math.min(Math.round(P[id].launchPrice*1.15),Math.round(+v))); }
   s.shopIds = Array.isArray(x.shopIds) ? [...new Set(x.shopIds.map(Number).filter(id=>Number.isInteger(id)&&P[id]))].slice(0,12) : [];
