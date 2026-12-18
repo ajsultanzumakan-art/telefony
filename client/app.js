@@ -184,6 +184,7 @@ function worldFrame(now){
  WORLD.raf=requestAnimationFrame(worldFrame);
 }
 
+function render() {
   const root=$('#app'); if(!root)return;
   let html=header();
   if(tab==='world') html+=worldView();
