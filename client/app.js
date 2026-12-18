@@ -122,15 +122,15 @@ function worldView(){
 
 
 const WORLD={x:365,y:360,carX:335,carY:405,inCar:false,keys:{},last:0,raf:0,ctx:null,canvas:null};
-function stopWorld(){if(WORLD.raf)cancelAnimationFrame(WORLD.raf);WORLD.raf=0;if(WORLD.cleanup)WORLD.cleanup();if(WORLD.keyCleanup)WORLD.keyCleanup();WORLD.canvas=null;}
+function stopWorld(){if(WORLD.raf)cancelAnimationFrame(WORLD.raf);WORLD.raf=0;WORLD.keys={};if(WORLD.cleanup)WORLD.cleanup();if(WORLD.keyCleanup)WORLD.keyCleanup();WORLD.canvas=null;}
 function startWorld(){
   stopWorld(); const canvas=$('#cityCanvas');if(!canvas)return;WORLD.canvas=canvas;WORLD.ctx=canvas.getContext('2d');
   const resize=()=>{const dpr=Math.min(2,window.devicePixelRatio||1),w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);WORLD.ctx.setTransform(dpr,0,0,dpr,0,0);};
   resize();WORLD.resize=resize;window.addEventListener('resize',resize);
   const down=e=>{const b=e.target.closest('[data-move]');if(!b)return;e.preventDefault();WORLD.keys[b.dataset.move]=true;};
-  const up=e=>{const b=e.target.closest('[data-move]');if(b)WORLD.keys[b.dataset.move]=false;};
-  canvas.parentElement.addEventListener('pointerdown',down);window.addEventListener('pointerup',up);
-  WORLD.cleanup=()=>{window.removeEventListener('resize',resize);canvas.parentElement.removeEventListener('pointerdown',down);window.removeEventListener('pointerup',up);};
+  const up=e=>{for(const k of ['up','down','left','right'])WORLD.keys[k]=false;};
+  canvas.parentElement.addEventListener('pointerdown',down);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+  WORLD.cleanup=()=>{window.removeEventListener('resize',resize);canvas.parentElement.removeEventListener('pointerdown',down);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);};
   $('#carToggle')?.addEventListener('click',toggleCar);$('#worldInteract')?.addEventListener('click',interactWorld);
   const keydown=e=>{const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(map[e.key]){WORLD.keys[map[e.key]]=true;e.preventDefault();}if(e.key==='e'||e.key==='Enter')interactWorld();};
   const keyup=e=>{const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(map[e.key])WORLD.keys[map[e.key]]=false;};
@@ -308,7 +308,7 @@ function handleClick(e) {
   if(b.dataset.worldBuy!==undefined){const p=P[+b.dataset.worldBuy];if(!p)return;const fee=Number(b.dataset.fee)||cost(p);if(S.money<fee)return toast('Не хватает денег');S.money-=fee;addPhone(p.id);S.condition[p.id]=Number(b.dataset.cond)||85;S.faults[p.id]=(b.dataset.faults||'').split(',').filter(Boolean);save();render();toast(broken?'Куплено: '+p.n+'. Внимание: есть неисправности!':'Куплено: '+p.n+'. Телефон в хорошем состоянии.');return;}
   if(b.dataset.diagnose!==undefined){const id=+b.dataset.diagnose;if(S.money<5000)return toast('Не хватает денег на диагностику');if(!S.inv[id])return;S.money-=5000;const q=S.condition?.[id]??75,parts=S.faults?.[id]||[];save();render();toast(P[id].n+': состояние '+q+'%. '+(parts.length?'Неисправности: '+parts.join(', '):'Критичных неисправностей нет.'));return;}
   if(b.dataset.fix!==undefined){const id=+b.dataset.fix,part=b.dataset.part,fees={screen:18000,battery:12000,camera:15000,port:9000,speaker:7000};if(!S.inv[id]||!S.faults?.[id]?.includes(part))return;const fee=fees[part];if(S.money<fee)return toast('Не хватает денег на инструмент и запчасть: '+fmt(fee));S.money-=fee;S.faults[id]=S.faults[id].filter(x=>x!==part);S.condition[id]=Math.min(100,(S.condition[id]??50)+Math.ceil(45/(1+(S.faults[id].length))));save();render();toast('Готово! Неисправность устранена. Состояние '+S.condition[id]+'%');return;}
-  if(b.dataset.hasbik!==undefined){const ids=Object.keys(S.inv).filter(id=>S.inv[id]>0);if(!ids.length)return toast('Нужен телефон для ремонта');const id=+ids[Math.floor(Math.random()*ids.length)];if(S.money<3000)return toast('Нужно 3 000 ₸ на ремонт');S.money-=3000;const roll=Math.random();if(roll<.22){S.inv[id]--;toast('Хасбик пропал с телефоном!');}else if(roll<.42){toast('Похоже, тебя обманули. Ремонт не сделан.');}else{if(!S.condition)S.condition={};S.condition[id]=Math.min(100,(S.condition[id]??60)+45);toast('Хасбик починил '+P[id].n+' за копейки!');}save();render();return;}
+  if(b.dataset.hasbik!==undefined){const ids=Object.keys(S.inv).filter(id=>S.inv[id]>0);if(!ids.length)return toast('Нужен телефон для ремонта');const id=+ids[Math.floor(Math.random()*ids.length)];if(S.money<3000)return toast('Нужно 3 000 ₸ на ремонт');S.money-=3000;const roll=Math.random();if(roll<.22){S.inv[id]--;toast('Хасбик пропал с телефоном!');}else if(roll<.42){toast('Похоже, тебя обманули. Ремонт не сделан.');}else{if(!S.condition)S.condition={};S.condition[id]=Math.min(100,(S.condition[id]??60)+45);S.faults[id]=[];toast('Хасбик починил '+P[id].n+' за копейки!');}save();render();return;}
   if(b.dataset.buy!==undefined){const p=P[+b.dataset.buy];if(!p)return;if(S.money<cost(p))return toast('Не хватает денег');S.money-=cost(p);addPhone(p.id);tone(620);render();toast('Куплено: '+p.n);return;}
   if(b.dataset.sell!==undefined){const id=+b.dataset.sell;if(!S.inv[id])return;S.inv[id]--;S.money+=resale(P[id]);save();tone(480);render();toast('Продано по оценке состояния: '+fmt(resale(P[id])));return;}
   if(b.dataset.case!==undefined){openCase(+b.dataset.case);return;}
