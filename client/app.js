@@ -221,4 +221,5 @@ function init(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
 else init();
+// Keep local game state safe across refreshes and interrupted animations.
 })();
