@@ -6,7 +6,7 @@ const COLORS = ['#858b98','#35c979','#3898ff','#b36bff','#ffc83d','#ff4c62','#ff
 const KEY = 'telefony_offline_save_v2';
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(Number(n)||0).toLocaleString('ru-RU') + ' ₸';
-const fresh = () => ({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,market:{},shopIds:[],nextRefreshAt:Date.now()+120000,created:Date.now()});
+const fresh = () => ({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,market:{},shopIds:[],condition:{},nextRefreshAt:Date.now()+120000,created:Date.now()});
 function cleanSave(x) {
   if (!x || typeof x !== 'object') return fresh();
   const s = fresh();
@@ -18,6 +18,7 @@ function cleanSave(x) {
   }
   s.seen = Array.isArray(x.seen) ? [...new Set(x.seen.filter(id => Number.isInteger(+id) && P[+id]).map(Number))] : [];
   for (const k of ['clicks','cases','upgrades']) s[k] = Math.min(1e15,Math.max(0,Number.isFinite(Number(x[k]))?Number(x[k]):0));
+  s.condition = {}; if(x.condition&&typeof x.condition==='object') for(const [k,v] of Object.entries(x.condition)){const id=Number(k);if(P[id]&&Number.isFinite(+v))s.condition[id]=Math.max(0,Math.min(100,Math.round(+v)));}
   s.market = {};
   if (x.market && typeof x.market === 'object') for (const [k,v] of Object.entries(x.market)) { const id=Number(k); if (P[id] && Number.isFinite(+v)) s.market[id]=Math.max(Math.round(P[id].launchPrice*.6),Math.min(Math.round(P[id].launchPrice*1.15),Math.round(+v))); }
   s.shopIds = Array.isArray(x.shopIds) ? [...new Set(x.shopIds.map(Number).filter(id=>Number.isInteger(id)&&P[id]))].slice(0,12) : [];
@@ -54,7 +55,7 @@ function toast(msg) {
 }
 function addPhone(id,n=1) {
   if (!P[id]) return;
-  S.inv[id]=(S.inv[id]||0)+n;
+  S.inv[id]=(S.inv[id]||0)+n; if(!S.condition)S.condition={}; if(S.condition[id]===undefined)S.condition[id]=Math.floor(55+Math.random()*41);
   if (!S.seen.includes(id)) S.seen.push(id);
   save();
 }
@@ -87,12 +88,33 @@ function header() {
   '<div class="toolbar"><span class="muted">Телефонов: '+total()+' · Смена телефона дня через <b id="refreshTimer">02:00</b></span><button class="s" id="soundToggle">'+(soundOn?'♫ Звук: ВКЛ':'♫ Звук: ВЫКЛ')+'</button></div>';
 }
 function nav() {
-  const items=[['shop','🛒','Магазин'],['cases','🎁','Кейсы'],['inv','🎒','Сумка'],['click','👆','Кликер'],['upgrade','⚡','Апгрейд'],['account','👤','Профиль']];
+  const items=[['world','🌆','Мир'],['shop','🛒','Магазин'],['cases','🎁','Кейсы'],['inv','🎒','Сумка'],['click','👆','Кликер'],['upgrade','⚡','Апгрейд'],['account','👤','Профиль']];
   $('#nav').innerHTML=items.map(([k,i,t])=>'<button class="'+(tab===k?'on':'')+'" data-tab="'+k+'"><span>'+i+'</span>'+t+'</button>').join('');
 }
+
+let worldPlace='street', mallFloor=1;
+function worldView(){
+  const brandTiles=BRANDS.map(b=>'<button class="brand-tile" data-brand="'+b+'"><span class="brand-logo">'+b.slice(0,1)+'</span><b>'+b+'</b><small>Смартфоны и аксессуары</small></button>').join('');
+  const owned=Object.keys(S.inv).filter(id=>S.inv[id]>0&&P[+id]);
+  const repairCards=owned.map(id=>{const p=P[+id];return '<article class="repair-device"><b>📱 '+p.n+'</b><small>В наличии: '+S.inv[id]+' · состояние: '+(S.condition?.[id]??75)+'%</small><button class="s" data-diagnose="'+id+'">Диагностика · 5 000 ₸</button><button class="b" data-home-repair="'+id+'">Починить дома</button></article>';}).join('');
+  if(worldPlace==='street') return '<h2>🌆 Твой район</h2><section class="world-scene"><div class="skyline">АСТАНА · ТВОЙ БИЗНЕС</div><div class="road"></div><div class="place-grid"><button class="place-card home-place" data-place="home"><span>🏠</span><b>ТВОЙ ДОМ</b><small>Личная мастерская</small></button><button class="place-card mall-place" data-place="mall"><span>🏬</span><b>ТЦ АДК</b><small>2 этажа магазинов и сервисов</small></button><button class="place-card market-place" data-place="market"><span>🧍</span><b>Уличный рынок</b><small>Покупка техники у людей</small></button></div></section><section class="panel"><b>📍 Карта района</b><p class="muted">Передвигайся между домом, рынком и торговым центром. Развивай свой бизнес.</p><p>Баланс: <b>'+fmt(S.money)+'</b> · Техника: <b>'+total()+'</b></p></section>';
+  if(worldPlace==='home') return '<div class="world-head"><button class="s" data-place="street">← На улицу</button><span>🏠 ТВОЙ ДОМ</span></div><section class="home-room"><div class="room-label">ЛИЧНАЯ МАСТЕРСКАЯ</div><div class="workbench">🔧<br><b>РАБОЧИЙ СТОЛ</b><small>Инструменты · детали · диагностика</small></div><div class="room-shelf">📦 Запчасти　🔋 Батареи　📱 Доноры</div></section><h3>Техника для ремонта</h3><p class="muted">Чини дома дешевле, но нужны деньги на детали.</p><div class="repair-list">'+(repairCards||'<section class="panel">Пока нет техники. Купи телефон в АДК или на рынке.</section>')+'</div>';
+  if(worldPlace==='mall') {
+    const shops = mallFloor===1 ? '<h3>Магазины смартфонов</h3><div class="brand-grid">'+brandTiles+'</div><p class="muted">Магазины расположены в два ряда: слева и справа.</p>' : '<h3>Сервисные центры брендов</h3><div class="brand-grid">'+BRANDS.map(b=>'<button class="brand-tile" data-service="'+b+'"><span class="brand-logo">🛠</span><b>'+b+'</b><small>Официальная диагностика</small></button>').join('')+'</div><section class="hasbik"><div class="hasbik-title">🧢 РЕМОНТ ХАСБИКА</div><p>Очень низкие цены. Но качество никто не гарантирует.</p><button class="b" data-hasbik="1">Попробовать дешёвый ремонт</button><small>Возможны обман, потеря телефона или неудачный ремонт.</small></section>';
+    return '<div class="world-head"><button class="s" data-place="street">← В район</button><span>🏬 ТЦ «АДК»</span></div><div class="mall-banner"><b>АДК</b><small>ТОРГОВО-РАЗВЛЕКАТЕЛЬНЫЙ ЦЕНТР</small></div><div class="floor-switch"><button class="'+(mallFloor===1?'selected':'')+'" data-floor="1">1 ЭТАЖ · МАГАЗИНЫ</button><button class="'+(mallFloor===2?'selected':'')+'" data-floor="2">2 ЭТАЖ · СЕРВИС</button></div><section class="mall-floor"><div class="mall-rail">◀ ЛЕВЫЙ РЯД <span>ПРАВЫЙ РЯД ▶</span></div>'+shops+'</section>';
+  }
+  if(worldPlace==='brand') {
+    const brand=window.TFBrand||'Apple',list=P.filter(p=>p.b===brand||p.n.toLowerCase().includes(brand.toLowerCase())).sort((a,b)=>a.n.localeCompare(b.n));
+    return '<div class="world-head"><button class="s" data-place="mall">← В АДК</button><span>🏪 '+brand+'</span></div><h2>'+brand+' · каталог</h2><p class="muted">Модели разных поколений. Выбирай телефон для перепродажи.</p><div class="grid">'+(list.length?list.map(p=>card(p,'<button class="b" data-world-buy="'+p.id+'">Купить · '+fmt(cost(p))+'</button>')).join(''):'<section class="panel">Модели этого бренда скоро появятся в каталоге.</section>')+'</div>';
+  }
+  if(worldPlace==='service') return '<div class="world-head"><button class="s" data-place="mall">← На 2 этаж</button><span>🛠 '+(window.TFBrand||'Сервис')+'</span></div><section class="panel"><h3>Диагностика на месте</h3><p>Мастер проверит телефон и оценит состояние прямо в сервисе.</p>'+ (owned.length?owned.map(id=>'<div class="service-row"><b>'+P[+id].n+'</b><button class="s" data-diagnose="'+id+'">Проверить · 5 000 ₸</button></div>').join(''):'У тебя пока нет телефонов.')+'</section>';
+  return '<button class="s" data-place="street">← Назад</button>';
+}
+
 function render() {
   const root=$('#app'); if(!root)return;
   let html=header();
+  if(tab==='world') html+=worldView();
   if(tab==='shop') {
     const stock=(S.shopIds.length?S.shopIds:P.slice(0,12).map(p=>p.id)).map(id=>P[id]).filter(Boolean);
     const featured=stock[0];
@@ -200,6 +222,14 @@ function openCase(index) {
 function handleClick(e) {
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab){tab=b.dataset.tab;render();return;}
+  if(b.dataset.place){worldPlace=b.dataset.place;render();return;}
+  if(b.dataset.floor){mallFloor=+b.dataset.floor;render();return;}
+  if(b.dataset.brand){window.TFBrand=b.dataset.brand;worldPlace='brand';render();return;}
+  if(b.dataset.service){window.TFBrand=b.dataset.service;worldPlace='service';render();return;}
+  if(b.dataset.worldBuy!==undefined){const p=P[+b.dataset.worldBuy];if(!p)return;if(S.money<cost(p))return toast('Не хватает денег');S.money-=cost(p);addPhone(p.id);save();render();toast('Покупка оформлена: '+p.n);return;}
+  if(b.dataset.diagnose!==undefined){const id=+b.dataset.diagnose;if(S.money<5000)return toast('Не хватает денег на диагностику');if(!S.inv[id])return;S.money-=5000;const q=S.condition?.[id]??75;save();render();toast(P[id].n+': состояние '+q+'%. '+(q<60?'Есть серьёзные неисправности.':'Можно перепродавать или улучшить.'));return;}
+  if(b.dataset.homeRepair!==undefined){const id=+b.dataset.homeRepair;if(!S.inv[id])return;const fee=Math.max(2500,Math.round(price(P[id])*.12));if(S.money<fee)return toast('Не хватает денег на детали: '+fmt(fee));S.money-=fee;if(!S.condition)S.condition={};S.condition[id]=Math.min(100,(S.condition[id]??70)+35);save();render();toast('Ремонт дома завершён. Состояние: '+S.condition[id]+'%');return;}
+  if(b.dataset.hasbik!==undefined){const ids=Object.keys(S.inv).filter(id=>S.inv[id]>0);if(!ids.length)return toast('Нужен телефон для ремонта');const id=+ids[Math.floor(Math.random()*ids.length)];if(S.money<3000)return toast('Нужно 3 000 ₸ на ремонт');S.money-=3000;const roll=Math.random();if(roll<.22){S.inv[id]--;toast('Хасбик пропал с телефоном!');}else if(roll<.42){toast('Похоже, тебя обманули. Ремонт не сделан.');}else{if(!S.condition)S.condition={};S.condition[id]=Math.min(100,(S.condition[id]??60)+45);toast('Хасбик починил '+P[id].n+' за копейки!');}save();render();return;}
   if(b.dataset.buy!==undefined){const p=P[+b.dataset.buy];if(!p)return;if(S.money<cost(p))return toast('Не хватает денег');S.money-=cost(p);addPhone(p.id);tone(620);render();toast('Куплено: '+p.n);return;}
   if(b.dataset.sell!==undefined){const id=+b.dataset.sell;if(!S.inv[id])return;S.inv[id]--;S.money+=price(P[id]);save();tone(480);render();toast('Продано за полную стоимость');return;}
   if(b.dataset.case!==undefined){openCase(+b.dataset.case);return;}
