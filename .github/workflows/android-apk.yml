@@ -25,6 +25,8 @@ jobs:
         run: npx cap add android
       - name: Sync web app
         run: npx cap sync android
+      - name: Check JavaScript syntax
+        run: node --check client/app.js && node --check client/catalog.js
       - name: Build APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
