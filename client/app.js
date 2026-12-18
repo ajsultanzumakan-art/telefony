@@ -1,109 +1,198 @@
 (() => {
 'use strict';
-const phonesRaw=`Redmi|Redmi A3|45000|0
-POCO|POCO C65|52000|0
-Samsung|Galaxy A05|55000|0
-Honor|Honor X5|58000|0
-Realme|Realme C53|60000|0
-Tecno|Tecno Spark 20|65000|0
-Infinix|Infinix Hot 40|68000|0
-Redmi|Redmi 13C|72000|0
-Samsung|Galaxy A15|95000|1
-OPPO|OPPO A58|98000|1
-Vivo|Vivo Y36|100000|1
-POCO|POCO M6 Pro|105000|1
-Redmi|Redmi Note 13|110000|1
-Realme|Realme 12|115000|1
-Samsung|Galaxy A35|175000|2
-iQOO|iQOO Z9|180000|2
-OnePlus|OnePlus Nord CE4|190000|2
-POCO|POCO X6 Pro|195000|2
-Google|Pixel 7a|210000|2
-Redmi|Redmi Note 13 Pro+|220000|2
-Vivo|Vivo V30|230000|2
-Realme|Realme GT 6|260000|3
-Samsung|Galaxy S23 FE|280000|3
-OnePlus|OnePlus 12R|300000|3
-Xiaomi|Xiaomi 13T|310000|3
-Apple|iPhone 13|330000|3
-Google|Pixel 8|340000|3
-Xiaomi|Xiaomi 14T|350000|3
-Apple|iPhone 14|380000|3
-OnePlus|OnePlus 12|420000|4
-iQOO|iQOO 12|430000|4
-Apple|iPhone 15|450000|4
-Xiaomi|Xiaomi 14|470000|4
-Samsung|Galaxy S24|480000|4
-Google|Pixel 9|500000|4
-Apple|iPhone 16|560000|4
-Vivo|Vivo X100 Pro|600000|4
-Apple|iPhone 16 Pro|680000|5
-Samsung|Galaxy S24 Ultra|720000|5
-Xiaomi|Xiaomi 14 Ultra|750000|5
-OPPO|OPPO Find X7 Ultra|780000|5
-Apple|iPhone 16 Pro Max|800000|5
-Samsung|Galaxy S25 Ultra|850000|5
-Samsung|Galaxy Z Fold6|1000000|6
-Apple|iPhone 17 Pro Max|1100000|6
-Samsung|Galaxy Z Fold7|1150000|6
-Vivo|Vivo X Fold3 Pro|1300000|6`;
-const P=phonesRaw.split('\n').map((s,id)=>{const [b,n,p,r]=s.split('|');return{id,b,n,p:+p,r:+r}});
-const rar=['Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический','Секретный'];
-const colors=['#858b98','#35c979','#3898ff','#b36bff','#ffc83d','#ff4c62','#ff55dc'];
-const key='telefony_offline_save_v1';
-const fresh=()=>({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,created:Date.now()});
-let S;try{S=JSON.parse(localStorage.getItem(key))||fresh()}catch{S=fresh()}
-let tab='shop',sort='price',creator=false;
-const save=()=>localStorage.setItem(key,JSON.stringify(S));
-const fmt=n=>Math.round(n).toLocaleString('ru-RU')+' ₸';
-const worth=()=>Object.entries(S.inv).reduce((a,[i,n])=>a+P[+i].p*n,0);
-const count=()=>Object.values(S.inv).reduce((a,n)=>a+n,0);
-const el=s=>document.querySelector(s);
-function toast(t){const x=el('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2200)}
-function add(id,n=1){S.inv[id]=(S.inv[id]||0)+n;if(!S.seen.includes(+id))S.seen.push(+id);save()}
-function phoneCard(p,extra=''){return '<article class="card" style="--rar:'+colors[p.r]+'"><div class="phone">📱</div><b>'+p.n+'</b><small>'+p.b+' · '+rar[p.r]+'</small><strong>'+fmt(p.p)+'</strong>'+extra+'</article>'}
-function nav(){el('#nav').innerHTML=[['shop','🛒','Магазин'],['cases','🎁','Кейсы'],['inv','🎒','Инвентарь'],['click','👆','Кликер'],['upgrade','⚡','Апгрейд'],['account','👤','Аккаунт']].map(([k,i,t])=>'<button class="'+(tab===k?'active':'')+'" data-tab="'+k+'"><span>'+i+'</span>'+t+'</button>').join('');el('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()})}
-function render(){
- const root=el('#app');let html='<header><b>📱 ТЕЛЕФОНЫ</b><span>💰 '+fmt(S.money)+'</span></header>';
- if(tab==='shop'){html+='<h2>Магазин</h2><p class="muted">Выбирай телефон и собирай коллекцию.</p><div class="grid">'+P.map(p=>phoneCard(p,'<button data-buy="'+p.id+'">Купить</button>')).join('')+'</div>'}
- if(tab==='cases'){const cases=[['Стартовый',25000,0,2],['Редкий',100000,1,4],['Премиум',300000,3,6]];html+='<h2>Кейсы</h2>'+cases.map(([n,cost,min,max],i)=>'<section class="panel"><h3>🎁 '+n+'</h3><p>Цена: '+fmt(cost)+' · редкости: '+rar[min]+' — '+rar[max]+'</p><button data-case="'+i+'">Открыть кейс</button></section>').join('')}
- if(tab==='inv'){const items=Object.entries(S.inv).filter(([,n])=>n>0).map(([i,n])=>({p:P[+i],n})).sort((a,b)=>sort==='price'?b.p.p-a.p.p:sort==='rarity'?b.p.r-a.p.r:a.p.n.localeCompare(b.p.n));html+='<h2>Инвентарь</h2><p>Телефонов: '+count()+' · стоимость: '+fmt(worth())+'</p><div class="sort"><button data-sort="price">По цене</button><button data-sort="rarity">По редкости</button><button data-sort="name">По названию</button></div><div class="grid">'+(items.length?items.map(({p,n})=>phoneCard(p,'<small>Количество: '+n+'</small><button class="secondary" data-sell="'+p.id+'">Продать за '+fmt(p.p)+'</button>')).join(''):'<p>Пока пусто. Загляни в магазин!</p>')+'</div>'}
- if(tab==='click'){html+='<h2>Кликер</h2><section class="panel center"><p>Награда за клик — 10% стоимости твоего инвентаря.</p><h2>'+fmt(worth()*.1)+'</h2><button class="click" id="clicker">КЛИК!</button><p>Всего заработано кликами: '+fmt(S.clicks)+'</p></section>'}
- if(tab==='upgrade'){html+='<h2>Апгрейд</h2><section class="panel"><p>Выбери телефон из коллекции и цель подороже. При неудаче исходный телефон теряется.</p><label>Твой телефон<select id="from"><option value="">Выбрать</option>'+Object.keys(S.inv).filter(i=>S.inv[i]>0).map(i=>'<option value="'+i+'">'+P[i].n+' · '+fmt(P[i].p)+'</option>').join('')+'</select></label><label>Желаемый телефон<select id="to"><option value="">Выбрать</option>'+P.map(p=>'<option value="'+p.id+'">'+p.n+' · '+fmt(p.p)+'</option>').join('')+'</select></label><p id="chance">Шанс зависит от стоимости телефонов.</p><button id="upgrade">Пробовать апгрейд</button></section>'}
- if(tab==='account'){html+='<h2>Аккаунт</h2><section class="panel"><h3>Мой профиль</h3><p>Локальное сохранение на этом устройстве.</p><p>Баланс: <b>'+fmt(S.money)+'</b></p><p>Коллекция: '+S.seen.length+'/47</p><p>Телефонов: '+count()+'</p><p>Стоимость инвентаря: '+fmt(worth())+'</p><p>Открыто кейсов: '+S.cases+' · апгрейдов: '+S.upgrades+'</p><button class="secondary" id="backup">Скачать сохранение</button> <button class="secondary" id="restore">Импорт сохранения</button><input type="file" id="file" accept="application/json" hidden></section><section class="panel"><h3>Панель создателя</h3><p class="muted">Локальные команды доступны только на этом устройстве.</p><button class="secondary" id="creator">'+(creator?'Скрыть панель':'Открыть панель создателя')+'</button>'+(creator?'<label>Сумма тенге<input id="grantMoney" type="number" value="1000000"></label><button id="grant">Начислить деньги</button><label>Телефон<select id="grantPhone">'+P.map(p=>'<option value="'+p.id+'">'+p.n+'</option>').join('')+'</select></label><label>Количество<input id="grantCount" type="number" value="1" min="1" max="100"></label><button id="grantPhoneBtn">Выдать телефон</button><button class="danger" id="reset">Сбросить весь прогресс</button>':'')+'</section>'}
- root.innerHTML=html;nav();
- root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{let p=P[+b.dataset.buy];if(S.money<p.p)return toast('Не хватает денег');S.money-=p.p;add(p.id);toast('Куплено: '+p.n);render()});
- root.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{let i=+b.dataset.sell;if(!S.inv[i])return;S.inv[i]--;S.money+=P[i].p;save();render();toast('Продано за полную стоимость')});
- // Рулетка кейса: показывает семь карточек в окне, прокручивает ленту и останавливается на выигранном телефоне.
- root.querySelectorAll('[data-case]').forEach(b=>{b.type='button';});
- if(!root.dataset.caseHandler){root.dataset.caseHandler='1';root.addEventListener('click',e=>{
-  const b=e.target.closest('[data-case]');if(!b)return;e.preventDefault();e.stopPropagation();
-  if(root.querySelector('.roulette-overlay'))return;
-  const i=Number(b.dataset.case),cs=[[25000,0,2],[100000,1,4],[300000,3,6]][i];
-  if(!cs)return toast('Ошибка кейса');if(S.money<cs[0])return toast('Не хватает денег');
-  const pool=P.filter(p=>p.r>=cs[1]&&p.r<=cs[2]);if(!pool.length)return toast('В кейсе нет телефонов');
-  const weights=pool.map(p=>1/Math.pow(p.p,.55));let roll=Math.random()*weights.reduce((a,v)=>a+v,0),pick=pool[0];
-  for(let j=0;j<pool.length;j++){roll-=weights[j];if(roll<=0){pick=pool[j];break;}}
-  S.money-=cs[0];save();
-  const overlay=document.createElement('div');overlay.className='roulette-overlay';
-  overlay.innerHTML='<section class="roulette-box"><h2>🎰 Открываем кейс</h2><p>Смотри, какой телефон выпадет!</p><div class="roulette-window"><div class="roulette-pointer"></div><div class="roulette-track"></div></div><p class="roulette-status">Рулетка крутится...</p><button class="roulette-close" type="button" disabled>Ожидание...</button></section>';
-  document.body.appendChild(overlay);
-  const track=overlay.querySelector('.roulette-track'),status=overlay.querySelector('.roulette-status'),close=overlay.querySelector('.roulette-close');
-  const winIndex=32,items=[];
-  for(let k=0;k<40;k++){const p=k===winIndex?pick:pool[Math.floor(Math.random()*pool.length)];items.push(p);const card=document.createElement('div');card.className='roulette-item';card.style.setProperty('--rarity',colors[p.r]);card.innerHTML='<span>📱</span><b>'+p.n+'</b><small>'+rar[p.r]+'</small>';track.appendChild(card);}
-  requestAnimationFrame(()=>{const winner=track.children[winIndex];const distance=winner.offsetLeft+winner.offsetWidth/2-overlay.querySelector('.roulette-window').clientWidth/2;track.style.transform='translateX('+(-distance)+'px)';});
-  track.addEventListener('transitionend',()=>{add(pick.id);S.cases++;save();status.textContent='Выпал: '+pick.n+' · '+fmt(pick.p);close.disabled=false;close.textContent='Забрать телефон';close.onclick=()=>{overlay.remove();render();toast('Получен '+pick.n+'!');};},{once:true});
- });}
- root.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{sort=b.dataset.sort;render()});
- if(el('#clicker'))el('#clicker').onclick=()=>{if(!count())return toast('Сначала купи телефон');let gain=Math.max(1,Math.floor(worth()*.1));S.money+=gain;S.clicks+=gain;save();render()};
- if(el('#upgrade')){const calc=()=>{let f=el('#from').value,t=el('#to').value;let chance=f!==''&&t!==''&&P[t].p>P[f].p?Math.min(.85,Math.max(.03,.95*P[f].p/P[t].p)):0;el('#chance').textContent='Шанс успеха: '+(chance*100).toFixed(1)+'%';return {f,t,chance}};el('#from').onchange=calc;el('#to').onchange=calc;el('#upgrade').onclick=()=>{let {f,t,chance}=calc();if(!chance||!S.inv[f])return toast('Выбери подходящие телефоны');S.inv[f]--;S.upgrades++;if(Math.random()<chance){add(+t);toast('Успех! Получен '+P[t].n)}else toast('Неудача. Телефон потерян.');save();render()}}
- if(el('#creator'))el('#creator').onclick=()=>{creator=!creator;render()};
- if(el('#grant'))el('#grant').onclick=()=>{let n=Math.max(0,Math.floor(+el('#grantMoney').value||0));S.money+=n;save();render();toast('Деньги начислены')};
- if(el('#grantPhoneBtn'))el('#grantPhoneBtn').onclick=()=>{let n=Math.max(1,Math.min(100,Math.floor(+el('#grantCount').value||1)));add(+el('#grantPhone').value,n);render();toast('Телефон выдан')};
- if(el('#reset'))el('#reset').onclick=()=>{if(confirm('Точно удалить весь прогресс?')){S=fresh();save();render()}};
- if(el('#backup'))el('#backup').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.href=u;a.download='telefony-save.json';a.click();URL.revokeObjectURL(u)};
- if(el('#restore'))el('#restore').onclick=()=>el('#file').click();
- if(el('#file'))el('#file').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(!x.inv||typeof x.money!=='number')throw Error();S=x;save();render();toast('Сохранение загружено')}catch{toast('Файл сохранения не подходит')}};
+const P = Array.isArray(window.TELEFONY_PHONES) ? window.TELEFONY_PHONES : [];
+const RAR = ['Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический','Секретный'];
+const COLORS = ['#858b98','#35c979','#3898ff','#b36bff','#ffc83d','#ff4c62','#ff55dc'];
+const KEY = 'telefony_offline_save_v2';
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(Number(n)||0).toLocaleString('ru-RU') + ' ₸';
+const fresh = () => ({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,created:Date.now()});
+function cleanSave(x) {
+  if (!x || typeof x !== 'object') return fresh();
+  const s = fresh();
+  s.money = Math.max(0, Number(x.money)||0);
+  s.inv = {};
+  if (x.inv && typeof x.inv === 'object') for (const [k,v] of Object.entries(x.inv)) {
+    const id = Number(k), n = Math.floor(Number(v));
+    if (Number.isInteger(id) && P[id] && n > 0) s.inv[id] = Math.min(n,100000);
+  }
+  s.seen = Array.isArray(x.seen) ? x.seen.filter(id => Number.isInteger(+id) && P[+id]).map(Number) : [];
+  for (const k of ['clicks','cases','upgrades']) s[k] = Math.max(0,Number(x[k])||0);
+  s.created = Number(x.created)||Date.now();
+  return s;
 }
-document.addEventListener('DOMContentLoaded',render);render();
+let S;
+try { S = cleanSave(JSON.parse(localStorage.getItem(KEY) || 'null')); }
+catch { S = fresh(); }
+const save = () => { try { localStorage.setItem(KEY,JSON.stringify(S)); } catch { toast('Не удалось сохранить прогресс'); } };
+const total = () => Object.values(S.inv).reduce((a,n)=>a+n,0);
+const worth = () => Object.entries(S.inv).reduce((a,[id,n])=>a+(P[+id]?.p||0)*n,0);
+let tab='shop', sort='price', creator=false, busy=false, soundOn=false, audio=null, musicTimer=null;
+let refreshAt=Date.now()+120000, featuredOffset=0;
+function toast(msg) {
+  const x=$('#toast'); if(!x)return;
+  x.textContent=msg; x.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>x.classList.remove('show'),2300);
+}
+function addPhone(id,n=1) {
+  if (!P[id]) return;
+  S.inv[id]=(S.inv[id]||0)+n;
+  if (!S.seen.includes(id)) S.seen.push(id);
+  save();
+}
+function tone(freq=660,duration=.09) {
+  if(!soundOn)return;
+  try {
+    audio ||= new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state==='suspended') audio.resume();
+    const o=audio.createOscillator(),g=audio.createGain();
+    o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.045,audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+    o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration);
+  } catch {}
+}
+function toggleSound() {
+  soundOn=!soundOn;
+  if(soundOn) { tone(523); startMusic(); } else stopMusic();
+  const b=$('#soundToggle'); if(b)b.textContent=soundOn?'♫ Звук: ВКЛ':'♫ Звук: ВЫКЛ';
+}
+function startMusic() {
+  stopMusic(); let i=0; const notes=[523,659,784,659,587,698,880,698];
+  musicTimer=setInterval(()=>{if(soundOn)tone(notes[i++%notes.length],.16);},650);
+}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;}
+function card(p,extra='') {
+  return '<article class="card" style="--c:'+COLORS[p.r]+'"><div class="ph">📱</div><b>'+p.n+'</b><small>'+p.b+' · '+RAR[p.r]+'</small><strong>'+fmt(p.p)+'</strong>'+extra+'</article>';
+}
+function header() {
+  return '<header class="top"><b>📱 ТЕЛЕФОНЫ</b><span>💰 '+fmt(S.money)+'</span></header>'+
+  '<div class="toolbar"><span class="muted">Телефонов в коллекции: '+total()+'</span><button class="s" id="soundToggle">'+(soundOn?'♫ Звук: ВКЛ':'♫ Звук: ВЫКЛ')+'</button></div>';
+}
+function nav() {
+  const items=[['shop','🛒','Магазин'],['cases','🎁','Кейсы'],['inv','🎒','Сумка'],['click','👆','Кликер'],['upgrade','⚡','Апгрейд'],['account','👤','Профиль']];
+  $('#nav').innerHTML=items.map(([k,i,t])=>'<button class="'+(tab===k?'on':'')+'" data-tab="'+k+'"><span>'+i+'</span>'+t+'</button>').join('');
+}
+function render() {
+  const root=$('#app'); if(!root)return;
+  let html=header();
+  if(tab==='shop') {
+    const ordered=P.slice(featuredOffset).concat(P.slice(0,featuredOffset));
+    html+='<h2>Магазин</h2><section class="panel"><b>✨ Телефон дня</b><p>'+ (ordered[0]?.n||'') +' · '+fmt(ordered[0]?.p||0)+'</p><small class="muted">Витрина обновляется каждые 2 минуты</small></section><div class="grid">'+P.map(p=>card(p,'<button class="b" data-buy="'+p.id+'">Купить</button>')).join('')+'</div>';
+  }
+  if(tab==='cases') {
+    const cases=[['Стартовый',25000,0,2,'Для начала коллекции'],['Редкий',100000,1,4,'Больше шансов на ценные модели'],['Премиум',300000,3,6,'Самые редкие смартфоны']];
+    html+='<h2>Кейсы</h2><p class="muted">Открывай кейсы и получай случайный смартфон.</p>'+cases.map(([n,c,min,max,d],i)=>'<section class="panel case-panel"><div class="case-icon">🎁</div><h3>'+n+'</h3><p>'+d+'</p><small>Редкость: '+RAR[min]+' — '+RAR[max]+'</small><h3>'+fmt(c)+'</h3><button class="b" data-case="'+i+'">Открыть кейс</button></section>').join('');
+  }
+  if(tab==='inv') {
+    const items=Object.entries(S.inv).filter(([,n])=>n>0).map(([i,n])=>({p:P[+i],n})).filter(x=>x.p);
+    items.sort((a,b)=>sort==='price'?b.p.p-a.p.p:sort==='rarity'?b.p.r-a.p.r:a.p.n.localeCompare(b.p.n));
+    html+='<h2>Инвентарь</h2><section class="panel"><b>Всего телефонов: '+total()+'</b><p>Общая стоимость: '+fmt(worth())+'</p><div class="sort"><button class="s" data-sort="price">Цена</button><button class="s" data-sort="rarity">Редкость</button><button class="s" data-sort="name">Название</button></div></section><div class="grid">'+(items.length?items.map(({p,n})=>card(p,'<small>В наличии: '+n+'</small><button class="s" data-sell="'+p.id+'">Продать за '+fmt(p.p)+'</button>')).join(''):'<section class="panel">Пока пусто. Купи телефон или открой кейс!</section>')+'</div>';
+  }
+  if(tab==='click') html+='<h2>Кликер</h2><section class="panel center"><p>Каждый клик приносит 10% стоимости твоей коллекции.</p><h2>'+fmt(worth()*.1)+'</h2><button class="click" id="clicker">КЛИК!</button><p>Заработано кликами: '+fmt(S.clicks)+'</p></section>';
+  if(tab==='upgrade') {
+    html+='<h2>Апгрейд</h2><section class="panel"><p>Поставь свой телефон и выбери модель дороже. При неудаче исходный телефон теряется.</p><label>Твой телефон<select id="from"><option value="">Выбрать</option>'+Object.keys(S.inv).filter(i=>S.inv[i]>0&&P[+i]).map(i=>'<option value="'+i+'">'+P[i].n+' · '+fmt(P[i].p)+'</option>').join('')+'</select></label><label>Желаемый телефон<select id="to"><option value="">Выбрать</option>'+P.map(p=>'<option value="'+p.id+'">'+p.n+' · '+fmt(p.p)+'</option>').join('')+'</select></label><p id="chance">Выбери две модели.</p><button class="b" id="upgrade">Попробовать</button></section>';
+  }
+  if(tab==='account') {
+    html+='<h2>Профиль</h2><section class="panel"><h3>Статистика</h3><p>Баланс: <b>'+fmt(S.money)+'</b></p><p>Коллекция: '+S.seen.length+'/'+P.length+'</p><p>Телефонов: '+total()+'</p><p>Стоимость: '+fmt(worth())+'</p><p>Кейсов открыто: '+S.cases+' · апгрейдов: '+S.upgrades+'</p><button class="s" id="backup">Экспорт сохранения</button> <button class="s" id="restore">Импорт сохранения</button><input type="file" id="file" accept="application/json" hidden></section><section class="panel"><h3>Панель создателя</h3><p class="muted">Выдача денег и телефонов действует только в этом локальном сохранении.</p><button class="s" id="creator">'+(creator?'Скрыть':'Открыть')+'</button>'+(creator?'<label>Сумма тенге<input id="grantMoney" type="number" value="1000000" min="0"></label><button class="b" id="grant">Начислить деньги</button><label>Телефон<select id="grantPhone">'+P.map(p=>'<option value="'+p.id+'">'+p.n+'</option>').join('')+'</select></label><label>Количество<input id="grantCount" type="number" value="1" min="1" max="100"></label><button class="b" id="grantPhoneBtn">Выдать телефон</button><button class="s danger" id="reset">Сбросить прогресс</button>':'')+'</section>';
+  }
+  root.innerHTML=html; nav(); bindPage();
+}
+function bindPage() {
+  $('#soundToggle')?.addEventListener('click',toggleSound);
+  $('#clicker')?.addEventListener('click',()=>{
+    if(!total())return toast('Сначала получи телефон');
+    const gain=Math.max(1,Math.floor(worth()*.1));S.money+=gain;S.clicks+=gain;save();tone(740);render();
+  });
+  $('#from')?.addEventListener('change',calcChance);$('#to')?.addEventListener('change',calcChance);
+  $('#upgrade')?.addEventListener('click',doUpgrade);
+  $('#creator')?.addEventListener('click',()=>{creator=!creator;render()});
+  $('#grant')?.addEventListener('click',()=>{S.money+=Math.max(0,Math.floor(+$ ('#grantMoney').value||0));save();render();toast('Деньги начислены')});
+  $('#grantPhoneBtn')?.addEventListener('click',()=>{const id=+$('#grantPhone').value,n=Math.max(1,Math.min(100,Math.floor(+$ ('#grantCount').value||1)));addPhone(id,n);render();toast('Телефон выдан')});
+  $('#reset')?.addEventListener('click',()=>{if(confirm('Точно удалить весь прогресс?')){S=fresh();save();render();}});
+  $('#backup')?.addEventListener('click',exportSave);
+  $('#restore')?.addEventListener('click',()=>$('#file')?.click());
+  $('#file')?.addEventListener('change',importSave);
+}
+function calcChance() {
+  const f=$('#from')?.value,t=$('#to')?.value;if(!$('#chance'))return;
+  const ok=f!==''&&t!==''&&P[+t]?.p>P[+f]?.p;
+  const chance=ok?Math.min(.85,Math.max(.03,.95*P[+f].p/P[+t].p)):0;
+  $('#chance').textContent=ok?'Шанс успеха: '+(chance*100).toFixed(1)+'%':'Выбери телефон и модель дороже.';
+  return {f,t,chance};
+}
+function doUpgrade() {
+  const v=calcChance();if(!v?.chance||!S.inv[v.f])return toast('Выбери подходящие телефоны');
+  S.inv[v.f]--;S.upgrades++;
+  if(Math.random()<v.chance){addPhone(+v.t);toast('Успех! Получен '+P[+v.t].n);tone(880);}
+  else {save();toast('Неудача. Телефон потерян.');tone(180);}
+  save();render();
+}
+function exportSave() {
+  const url=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='telefony-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function importSave(e) {
+  try {const file=e.target.files?.[0];if(!file)return;const data=JSON.parse(await file.text());S=cleanSave(data);save();render();toast('Сохранение загружено');}
+  catch {toast('Не удалось прочитать сохранение');}
+}
+function openCase(index) {
+  if(busy)return;
+  const cases=[[25000,0,2],[100000,1,4],[300000,3,6]],cfg=cases[index];
+  if(!cfg)return toast('Неизвестный кейс');
+  const [cost,min,max]=cfg;
+  if(S.money<cost)return toast('Не хватает денег');
+  const pool=P.filter(p=>p.r>=min&&p.r<=max);if(!pool.length)return toast('В кейсе нет телефонов');
+  const weights=pool.map(p=>1/Math.pow(p.p,.55));let roll=Math.random()*weights.reduce((a,v)=>a+v,0),pick=pool[0];
+  for(let i=0;i<pool.length;i++){roll-=weights[i];if(roll<=0){pick=pool[i];break;}}
+  S.money-=cost;save();busy=true;
+  const overlay=document.createElement('div');overlay.className='roulette-overlay';
+  overlay.innerHTML='<section class="roulette-box"><h2>🎰 Открытие кейса</h2><p>Какой смартфон тебе попадётся?</p><div class="roulette-window"><div class="roulette-pointer"></div><div class="roulette-track"></div></div><p class="roulette-status">Рулетка крутится...</p><button class="roulette-close" disabled>Крутим...</button></section>';
+  document.body.appendChild(overlay);
+  const track=overlay.querySelector('.roulette-track'),windowEl=overlay.querySelector('.roulette-window'),status=overlay.querySelector('.roulette-status'),close=overlay.querySelector('.roulette-close');
+  const winIndex=42,totalItems=48;
+  for(let i=0;i<totalItems;i++){
+    const p=i===winIndex?pick:pool[Math.floor(Math.random()*pool.length)];
+    const item=document.createElement('div');item.className='roulette-item';item.style.setProperty('--rarity',COLORS[p.r]);
+    item.innerHTML='<span>📱</span><b></b><small>'+RAR[p.r]+'</small>';item.querySelector('b').textContent=p.n;track.appendChild(item);
+  }
+  let settled=false, fallbackTimer;
+  const finish=()=>{
+    if(settled)return;settled=true;clearTimeout(fallbackTimer);
+    addPhone(pick.id);S.cases++;save();busy=false;
+    status.textContent='🎉 Выпал '+pick.n+' · '+fmt(pick.p);
+    close.disabled=false;close.textContent='Забрать телефон';tone(880,.22);
+    close.onclick=()=>{overlay.remove();render();toast('Получен '+pick.n+'!');};
+  };
+  const start=()=>{
+    const winner=track.children[winIndex];
+    const w=windowEl.getBoundingClientRect(),r=winner.getBoundingClientRect();
+    const current=track.style.transform;
+    track.style.transition='none';track.style.transform='translateX(0px)';void track.offsetWidth;
+    const itemCenter=winner.offsetLeft+winner.offsetWidth/2;
+    const target=itemCenter-windowEl.clientWidth/2;
+    track.style.transition='transform 5.4s cubic-bezier(.08,.72,.08,1)';
+    void track.offsetWidth;
+    track.style.transform='translateX('+(-target)+'px)';
+    fallbackTimer=setTimeout(finish,6200);
+  };
+  track.addEventListener('transitionend',e=>{if(e.propertyName==='transform')finish();});
+  requestAnimationFrame(()=>requestAnimationFrame(start));
+}
+function handleClick(e) {
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;render();return;}
+  if(b.dataset.buy!==undefined){const p=P[+b.dataset.buy];if(!p)return;if(S.money<p.p)return toast('Не хватает денег');S.money-=p.p;addPhone(p.id);tone(620);render();toast('Куплено: '+p.n);return;}
+  if(b.dataset.sell!==undefined){const id=+b.dataset.sell;if(!S.inv[id])return;S.inv[id]--;S.money+=P[id].p;save();tone(480);render();toast('Продано за полную стоимость');return;}
+  if(b.dataset.case!==undefined){openCase(+b.dataset.case);return;}
+  if(b.dataset.sort){sort=b.dataset.sort;render();}
+}
+function tick() {
+  const left=Math.max(0,refreshAt-Date.now()),m=String(Math.floor(left/60000)).padStart(2,'0'),s=String(Math.floor(left/1000)%60).padStart(2,'0');
+  const timer=$('#refreshTimer');if(timer)timer.textContent=m+':'+s;
+  if(left===0){featuredOffset=(featuredOffset+1)%Math.max(1,P.length);refreshAt=Date.now()+120000;if(tab==='shop')render();}
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const root=$('#app');root.addEventListener('click',handleClick);render();setInterval(tick,1000);
+});
+if(document.readyState!=='loading'){const root=$('#app');root.addEventListener('click',handleClick);render();setInterval(tick,1000);}
 })();
