@@ -29,6 +29,10 @@ jobs:
         run: npx cap sync android
       - name: Restore Android launcher icon
         run: node scripts/generate-icons.cjs
+      - name: Prepare offline 3D engine
+        run: |
+          mkdir -p client/vendor
+          cp node_modules/three/build/three.module.js client/vendor/three.module.js
       - name: Check JavaScript and catalog data
         run: |
           node --check client/app.js
