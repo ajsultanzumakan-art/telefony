@@ -101,7 +101,7 @@ function render() {
   if(tab==='inv') {
     const items=Object.entries(S.inv).filter(([,n])=>n>0).map(([i,n])=>({p:P[+i],n})).filter(x=>x.p);
     items.sort((a,b)=>sort==='price'?price(b.p)-price(a.p):sort==='rarity'?b.p.r-a.p.r:a.p.n.localeCompare(b.p.n));
-    html+='<h2>Инвентарь</h2><section class="panel"><b>Всего телефонов: '+total()+'</b><p>Общая стоимость: '+fmt(worth())+'</p><div class="sort"><button class="s" data-sort="price">Цена</button><button class="s" data-sort="rarity">Редкость</button><button class="s" data-sort="name">Название</button></div></section><div class="grid">'+(items.length?items.map(({p,n})=>card(p,'<small>В наличии: '+n+'</small><button class="s" data-sell="'+p.id+'">Продать за '+fmt(p.p)+'</button>')).join(''):'<section class="panel">Пока пусто. Купи телефон или открой кейс!</section>')+'</div>';
+    html+='<h2>Инвентарь</h2><section class="panel"><b>Всего телефонов: '+total()+'</b><p>Общая стоимость: '+fmt(worth())+'</p><div class="sort"><button class="s" data-sort="price">Цена</button><button class="s" data-sort="rarity">Редкость</button><button class="s" data-sort="name">Название</button></div></section><div class="grid">'+(items.length?items.map(({p,n})=>card(p,'<small>В наличии: '+n+'</small><button class="s" data-sell="'+p.id+'">Продать за '+fmt(price(p))+'</button>')).join(''):'<section class="panel">Пока пусто. Купи телефон или открой кейс!</section>')+'</div>';
   }
   if(tab==='click') html+='<h2>Кликер</h2><section class="panel center"><p>Каждый клик приносит 10% стоимости твоей коллекции.</p><h2>'+fmt(worth()*.1)+'</h2><button class="click" id="clicker">КЛИК!</button><p>Заработано кликами: '+fmt(S.clicks)+'</p></section>';
   if(tab==='upgrade') {
