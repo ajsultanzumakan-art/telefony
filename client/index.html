@@ -55,6 +55,19 @@ label{display:block;margin:10px 0 3px;color:#c5cee0}
 .brand-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.brand-tile{min-height:98px;border:1px solid #435878;border-radius:13px;background:linear-gradient(145deg,#293c59,#17243a);color:#f2f6ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.brand-logo{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e8f3ff;color:#19324e;font-size:18px;font-weight:950}.brand-tile small{font-size:9px}
 .hasbik{margin-top:18px;padding:17px;border-radius:15px;border:2px dashed #e2a65e;background:linear-gradient(140deg,#594027,#2d211a);text-align:center}.hasbik-title{font-weight:1000;font-size:20px;color:#ffd28c;letter-spacing:1px}.hasbik p{color:#f0d5b0}.hasbik small{display:block;margin-top:9px;color:#f2c997}
 
+
+.world-game{position:relative;border:1px solid #344761;border-radius:18px;overflow:hidden;background:#1b2c36;box-shadow:0 12px 35px #0006}
+#cityCanvas{display:block;width:100%;height:410px;touch-action:none;background:#91b4a0}
+.world-hud{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;background:#101b2beF;font-size:11px;font-weight:900;color:#e8f5ff}
+.world-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;background:#111b2b}
+.move-pad{display:flex;flex-direction:column;align-items:center;gap:4px}.move-pad>div{display:flex;gap:4px}
+.move-pad button{width:43px;height:39px;border:1px solid #637895;border-radius:10px;background:#263b58;color:white;font-size:18px;font-weight:900;touch-action:none;user-select:none}
+.world-actions{display:flex;flex-direction:column;gap:7px;flex:1;max-width:190px}.world-actions button{margin:0;padding:11px 7px;font-size:12px}
+.world-help{padding:0 12px 12px;margin:0;font-size:11px}
+.tool-shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.tool-shelf span{padding:10px 7px;text-align:center;background:#302b27;border:1px solid #80674d;border-radius:10px;color:#f5ddbd;font-size:11px;font-weight:800}
+.repair-hint{padding:12px;border-left:3px solid #e5b16c;background:#3c3024;color:#ffe2b8;border-radius:8px;font-size:12px}
+.repair-device p{font-size:12px;color:#f0c18a;margin:2px 0}.repair-tool-row{display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:9px;background:#101a2a}.repair-tool-row span{font-size:12px;color:#ffcf8a}.repair-tool-row button{font-size:11px}
+
 @media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card{padding:13px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style></head><body><div id="toast" role="status" aria-live="polite"></div><main id="app"></main><nav id="nav" aria-label="Основная навигация"></nav><script src="catalog.js"></script><script src="app.js"></script></body></html>
