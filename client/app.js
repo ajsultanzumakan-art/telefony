@@ -157,7 +157,7 @@ function openCase(index) {
   const [caseCost,min,max]=cfg;
   if(S.money<caseCost)return toast('Не хватает денег');
   const pool=P.filter(p=>p.r>=min&&p.r<=max);if(!pool.length)return toast('В кейсе нет телефонов');
-  const weights=pool.map(p=>1/Math.pow(p.p,.55));let roll=Math.random()*weights.reduce((a,v)=>a+v,0),pick=pool[0];
+  const weights=pool.map(p=>1/Math.pow(price(p),.55));let roll=Math.random()*weights.reduce((a,v)=>a+v,0),pick=pool[0];
   for(let i=0;i<pool.length;i++){roll-=weights[i];if(roll<=0){pick=pool[i];break;}}
   S.money-=caseCost;save();busy=true;
   const overlay=document.createElement('div');overlay.className='roulette-overlay';
