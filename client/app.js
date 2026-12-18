@@ -33,6 +33,7 @@ const save = () => { try { localStorage.setItem(KEY,JSON.stringify(S)); } catch 
 const total = () => Object.values(S.inv).reduce((a,n)=>a+n,0);
 const price = p => Math.round(S.market[p.id] || p.launchPrice || p.p);
 const cost = p => Math.round(price(p)*0.72);
+const resale = p => Math.round(price(p)*(.45+(S.condition?.[p.id]??100)/100*.55));
 const worth = () => Object.entries(S.inv).reduce((a,[id,n])=>a+(P[+id]?price(P[+id]):0)*n,0);
 let tab='shop', sort='price', creator=false, busy=false, soundOn=false, audio=null, musicTimer=null;
 let refreshAt=Number(S.nextRefreshAt)||Date.now()+120000;
@@ -129,7 +130,7 @@ function render() {
   if(tab==='inv') {
     const items=Object.entries(S.inv).filter(([,n])=>n>0).map(([i,n])=>({p:P[+i],n})).filter(x=>x.p);
     items.sort((a,b)=>sort==='price'?price(b.p)-price(a.p):sort==='rarity'?b.p.r-a.p.r:a.p.n.localeCompare(b.p.n));
-    html+='<h2>Инвентарь</h2><section class="panel"><b>Всего телефонов: '+total()+'</b><p>Общая стоимость: '+fmt(worth())+'</p><div class="sort"><button class="s" data-sort="price">Цена</button><button class="s" data-sort="rarity">Редкость</button><button class="s" data-sort="name">Название</button></div></section><div class="grid">'+(items.length?items.map(({p,n})=>card(p,'<small>В наличии: '+n+'</small><button class="s" data-sell="'+p.id+'">Продать за '+fmt(price(p))+'</button>')).join(''):'<section class="panel">Пока пусто. Купи телефон или открой кейс!</section>')+'</div>';
+    html+='<h2>Инвентарь</h2><section class="panel"><b>Всего телефонов: '+total()+'</b><p>Общая стоимость: '+fmt(worth())+'</p><div class="sort"><button class="s" data-sort="price">Цена</button><button class="s" data-sort="rarity">Редкость</button><button class="s" data-sort="name">Название</button></div></section><div class="grid">'+(items.length?items.map(({p,n})=>card(p,'<small>В наличии: '+n+' · состояние: '+(S.condition?.[p.id]??75)+'%</small><button class="s" data-sell="'+p.id+'">Продать за '+fmt(resale(p))+'</button>')).join(''):'<section class="panel">Пока пусто. Купи телефон или открой кейс!</section>')+'</div>';
   }
   if(tab==='click') html+='<h2>Кликер</h2><section class="panel center"><p>Каждый клик приносит 10% стоимости твоей коллекции.</p><h2>'+fmt(worth()*.1)+'</h2><button class="click" id="clicker">КЛИК!</button><p>Заработано кликами: '+fmt(S.clicks)+'</p></section>';
   if(tab==='upgrade') {
@@ -233,7 +234,7 @@ function handleClick(e) {
   if(b.dataset.homeRepair!==undefined){const id=+b.dataset.homeRepair;if(!S.inv[id])return;const fee=Math.max(2500,Math.round(price(P[id])*.12));if(S.money<fee)return toast('Не хватает денег на детали: '+fmt(fee));S.money-=fee;if(!S.condition)S.condition={};S.condition[id]=Math.min(100,(S.condition[id]??70)+35);save();render();toast('Ремонт дома завершён. Состояние: '+S.condition[id]+'%');return;}
   if(b.dataset.hasbik!==undefined){const ids=Object.keys(S.inv).filter(id=>S.inv[id]>0);if(!ids.length)return toast('Нужен телефон для ремонта');const id=+ids[Math.floor(Math.random()*ids.length)];if(S.money<3000)return toast('Нужно 3 000 ₸ на ремонт');S.money-=3000;const roll=Math.random();if(roll<.22){S.inv[id]--;toast('Хасбик пропал с телефоном!');}else if(roll<.42){toast('Похоже, тебя обманули. Ремонт не сделан.');}else{if(!S.condition)S.condition={};S.condition[id]=Math.min(100,(S.condition[id]??60)+45);toast('Хасбик починил '+P[id].n+' за копейки!');}save();render();return;}
   if(b.dataset.buy!==undefined){const p=P[+b.dataset.buy];if(!p)return;if(S.money<cost(p))return toast('Не хватает денег');S.money-=cost(p);addPhone(p.id);tone(620);render();toast('Куплено: '+p.n);return;}
-  if(b.dataset.sell!==undefined){const id=+b.dataset.sell;if(!S.inv[id])return;S.inv[id]--;S.money+=price(P[id]);save();tone(480);render();toast('Продано за полную стоимость');return;}
+  if(b.dataset.sell!==undefined){const id=+b.dataset.sell;if(!S.inv[id])return;S.inv[id]--;S.money+=resale(P[id]);save();tone(480);render();toast('Продано по оценке состояния: '+fmt(resale(P[id])));return;}
   if(b.dataset.case!==undefined){openCase(+b.dataset.case);return;}
   if(b.dataset.sort){sort=b.dataset.sort;render();}
 }
