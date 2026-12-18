@@ -6,21 +6,22 @@ const COLORS = ['#858b98','#35c979','#3898ff','#b36bff','#ffc83d','#ff4c62','#ff
 const KEY = 'telefony_offline_save_v2';
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(Number(n)||0).toLocaleString('ru-RU') + ' ₸';
-const fresh = () => ({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,market:{},shopIds:[],created:Date.now()});
+const fresh = () => ({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,market:{},shopIds:[],nextRefreshAt:Date.now()+120000,created:Date.now()});
 function cleanSave(x) {
   if (!x || typeof x !== 'object') return fresh();
   const s = fresh();
-  s.money = Math.max(0, Number(x.money)||0);
+  s.money = Math.min(1e15,Math.max(0,Number.isFinite(Number(x.money))?Number(x.money):0));
   s.inv = {};
   if (x.inv && typeof x.inv === 'object') for (const [k,v] of Object.entries(x.inv)) {
     const id = Number(k), n = Math.floor(Number(v));
     if (Number.isInteger(id) && P[id] && n > 0) s.inv[id] = Math.min(n,100000);
   }
-  s.seen = Array.isArray(x.seen) ? x.seen.filter(id => Number.isInteger(+id) && P[+id]).map(Number) : [];
-  for (const k of ['clicks','cases','upgrades']) s[k] = Math.max(0,Number(x[k])||0);
+  s.seen = Array.isArray(x.seen) ? [...new Set(x.seen.filter(id => Number.isInteger(+id) && P[+id]).map(Number))] : [];
+  for (const k of ['clicks','cases','upgrades']) s[k] = Math.min(1e15,Math.max(0,Number.isFinite(Number(x[k]))?Number(x[k]):0));
   s.market = {};
   if (x.market && typeof x.market === 'object') for (const [k,v] of Object.entries(x.market)) { const id=Number(k); if (P[id] && Number.isFinite(+v)) s.market[id]=Math.max(Math.round(P[id].launchPrice*.6),Math.min(Math.round(P[id].launchPrice*1.15),Math.round(+v))); }
-  s.shopIds = Array.isArray(x.shopIds) ? [...new Set(x.shopIds.map(Number).filter(id=>P[id]))].slice(0,12) : [];
+  s.shopIds = Array.isArray(x.shopIds) ? [...new Set(x.shopIds.map(Number).filter(id=>Number.isInteger(id)&&P[id]))].slice(0,12) : [];
+  s.nextRefreshAt = Number.isFinite(Number(x.nextRefreshAt)) && Number(x.nextRefreshAt)>0 ? Number(x.nextRefreshAt) : Date.now()+120000;
   s.created = Number(x.created)||Date.now();
   return s;
 }
@@ -33,14 +34,17 @@ const price = p => Math.round(S.market[p.id] || p.launchPrice || p.p);
 const cost = p => Math.round(price(p)*0.72);
 const worth = () => Object.entries(S.inv).reduce((a,[id,n])=>a+(P[+id]?price(P[+id]):0)*n,0);
 let tab='shop', sort='price', creator=false, busy=false, soundOn=false, audio=null, musicTimer=null;
-let refreshAt=Date.now()+120000;
+let refreshAt=Number(S.nextRefreshAt)||Date.now()+120000;
 function refreshMarket(initial=false) {
   for (const p of P) {
-    const old=price(p), drift=initial?0.0:(Math.random()*0.10-0.045);
-    S.market[p.id]=Math.max(Math.round(p.launchPrice*.6),Math.min(Math.round(p.launchPrice*1.15),Math.round(old*(1+drift))));
+    const base=Number(p.launchPrice)||Number(p.p)||1;
+    const old=price(p), drift=initial?0:(Math.random()*0.10-0.045);
+    S.market[p.id]=Math.max(Math.round(base*.6),Math.min(Math.round(base*1.15),Math.round(old*(1+drift))));
   }
-  const shuffled=P.slice().sort(()=>Math.random()-.5);
+  const shuffled=P.slice();
+  for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
   S.shopIds=shuffled.slice(0,12).map(p=>p.id);
+  refreshAt=Date.now()+120000;S.nextRefreshAt=refreshAt;
   save();
 }
 function toast(msg) {
@@ -123,7 +127,7 @@ function bindPage() {
   $('#creator')?.addEventListener('click',()=>{creator=!creator;render()});
   $('#grant')?.addEventListener('click',()=>{S.money+=Math.max(0,Math.floor(+$ ('#grantMoney').value||0));save();render();toast('Деньги начислены')});
   $('#grantPhoneBtn')?.addEventListener('click',()=>{const id=+$('#grantPhone').value,n=Math.max(1,Math.min(100,Math.floor(+$ ('#grantCount').value||1)));addPhone(id,n);render();toast('Телефон выдан')});
-  $('#reset')?.addEventListener('click',()=>{if(confirm('Точно удалить весь прогресс?')){S=fresh();save();render();}});
+  $('#reset')?.addEventListener('click',()=>{if(confirm('Точно удалить весь прогресс?')){S=fresh();refreshMarket(true);render();}});
   $('#backup')?.addEventListener('click',exportSave);
   $('#restore')?.addEventListener('click',()=>$('#file')?.click());
   $('#file')?.addEventListener('change',importSave);
@@ -147,7 +151,7 @@ function exportSave() {
   const a=document.createElement('a');a.href=url;a.download='telefony-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function importSave(e) {
-  try {const file=e.target.files?.[0];if(!file)return;const data=JSON.parse(await file.text());S=cleanSave(data);save();render();toast('Сохранение загружено');}
+  try {const file=e.target.files?.[0];if(!file)return;const data=JSON.parse(await file.text());S=cleanSave(data);if(!S.shopIds.length||!Object.keys(S.market).length)refreshMarket(true);else save();refreshAt=Number(S.nextRefreshAt)||Date.now()+120000;render();toast('Сохранение загружено');}
   catch {toast('Не удалось прочитать сохранение');}
 }
 function openCase(index) {
@@ -159,7 +163,7 @@ function openCase(index) {
   const pool=P.filter(p=>p.r>=min&&p.r<=max);if(!pool.length)return toast('В кейсе нет телефонов');
   const weights=pool.map(p=>1/Math.pow(price(p),.55));let roll=Math.random()*weights.reduce((a,v)=>a+v,0),pick=pool[0];
   for(let i=0;i<pool.length;i++){roll-=weights[i];if(roll<=0){pick=pool[i];break;}}
-  S.money-=caseCost;save();busy=true;
+  S.money-=caseCost;addPhone(pick.id);S.cases++;save();busy=true;
   const overlay=document.createElement('div');overlay.className='roulette-overlay';
   overlay.innerHTML='<section class="roulette-box"><h2>🎰 Открытие кейса</h2><p>Какой смартфон тебе попадётся?</p><div class="roulette-window"><div class="roulette-pointer"></div><div class="roulette-track"></div></div><p class="roulette-status">Рулетка крутится...</p><button class="roulette-close" disabled>Крутим...</button></section>';
   document.body.appendChild(overlay);
@@ -173,7 +177,7 @@ function openCase(index) {
   let settled=false, fallbackTimer;
   const finish=()=>{
     if(settled)return;settled=true;clearTimeout(fallbackTimer);
-    addPhone(pick.id);S.cases++;save();busy=false;
+    save();busy=false;
     status.textContent='🎉 Выпал '+pick.n+' · '+fmt(price(pick));
     close.disabled=false;close.textContent='Забрать телефон';tone(880,.22);
     close.onclick=()=>{overlay.remove();render();toast('Получен '+pick.n+'!');};
@@ -204,7 +208,7 @@ function handleClick(e) {
 function tick() {
   const left=Math.max(0,refreshAt-Date.now()),m=String(Math.floor(left/60000)).padStart(2,'0'),s=String(Math.floor(left/1000)%60).padStart(2,'0');
   const timer=$('#refreshTimer');if(timer)timer.textContent=m+':'+s;
-  if(left===0){refreshMarket();refreshAt=Date.now()+120000;if(tab==='shop')render();toast('Ассортимент и цены обновлены!');}
+  if(left===0){refreshMarket();if(tab==='shop')render();toast('Ассортимент и цены обновлены!');}
 }
 function init(){
   if(window.__telefonyInit)return;window.__telefonyInit=true;
@@ -212,8 +216,7 @@ function init(){
   if(!root||!navigation)return;
   root.addEventListener('click',handleClick);
   navigation.addEventListener('click',handleClick);
-  if(!S.shopIds.length)refreshMarket(true);
-  if(!Object.keys(S.market).length)refreshMarket(true);
+  if(!S.shopIds.length||!Object.keys(S.market).length)refreshMarket(true);
   render();setInterval(tick,1000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
