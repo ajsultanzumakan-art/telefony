@@ -1,4 +1,14 @@
-{"name":"telefony","version":"0.1.0","private":true,"engines":{"node":">=22.5"},
- "scripts":{"start":"node server/server.js","cap:add":"cap add android","cap:sync":"cap sync android"},
- "dependencies":{"express":"^4.19.2","socket.io":"^4.7.5"},
- "devDependencies":{"@capacitor/cli":"^6.1.0","@capacitor/core":"^6.1.0","@capacitor/android":"^6.1.0"}}
+{
+  "name": "telefony",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build:android": "npx cap sync android"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0",
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/android": "^6.1.0"
+  }
+}
