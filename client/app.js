@@ -47,7 +47,7 @@ Samsung|Galaxy Z Fold6|1000000|6
 Apple|iPhone 17 Pro Max|1100000|6
 Samsung|Galaxy Z Fold7|1150000|6
 Vivo|Vivo X Fold3 Pro|1300000|6`;
-const P=phonesRaw.split('\\n').map((s,id)=>{const [b,n,p,r]=s.split('|');return{id,b,n,p:+p,r:+r}});
+const P=phonesRaw.split('\n').map((s,id)=>{const [b,n,p,r]=s.split('|');return{id,b,n,p:+p,r:+r}});
 const rar=['Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический','Секретный'];
 const colors=['#858b98','#35c979','#3898ff','#b36bff','#ffc83d','#ff4c62','#ff55dc'];
 const key='telefony_offline_save_v1';
