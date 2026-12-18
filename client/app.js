@@ -1,64 +1,90 @@
-const API='',RC=['#8a8f98','#3ddc84','#3b9dff','#a95cff','#ffc933','#ff3b4e','#ff4df0'];
-let T=localStorage.t||'offline-local',C,me,shop,tab='shop',sort='p',up={f:null,t:null},lb='worth',lbr=[],off=0,out='';
-
-let localSave=(()=>{try{return JSON.parse(localStorage.getItem('telefony_save'))}catch(e){return null}})();
-const persist=()=>localStorage.setItem('telefony_save',JSON.stringify(localSave));
-const freshLocal=()=>({name:'Игрок',bal:100000,inv:{},seen:{},xp:0,stats:{cases:0,up:0,upw:0,earned:0},created:Date.now(),role:'owner'});
-const localWorth=()=>Object.entries(localSave.inv).reduce((s,[i,n])=>s+C.phones[i].p*n,0);
-const localCount=()=>Object.values(localSave.inv).reduce((a,b)=>a+b,0);
-const localLevel=()=>Math.floor(Math.sqrt(localSave.xp/100))+1;
-const localAdd=(i,n=1)=>{localSave.inv[i]=(localSave.inv[i]||0)+n;localSave.seen[i]=1};
-const localGain=x=>{let old=localLevel();localSave.xp+=x;for(let l=old+1;l<=localLevel();l++)localSave.bal+=5000*l};
-const localCases=()=>[['Бюджетный',p=>p.r<=1],['Redmi / POCO',p=>/Redmi|POCO/.test(p.b)],['Samsung',p=>p.b==='Samsung'],['Apple',p=>p.b==='Apple'],['Флагманский',p=>p.r>=3],['Премиум',p=>p.r>=4],['Секретный',p=>p.r>=5]].map(([name,fn],id)=>{let pool=C.phones.filter(fn).map(p=>p.id),tot=pool.reduce((s,i)=>s+[50,25,13,7,3.5,1.3,.2][C.phones[i].r],0);return{id,name,pool:pool.map(i=>({id:i,ch:+(([50,25,13,7,3.5,1.3,.2][C.phones[i].r]/tot)*100).toFixed(2)})),price:Math.round(pool.reduce((s,i)=>s+[50,25,13,7,3.5,1.3,.2][C.phones[i].r]*C.phones[i].p,0)/tot*1.1/1000)*1000}});
-async function call(a,b={}) {
- if(a==='catalog') return {phones:window.TELEFONY_PHONES,rar:['Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический','Секретный'],cases:[]};
- if(!localSave)localSave=freshLocal();
- if(a==='register'||a==='login'){let nm=String(b.name||'Игрок');if(a==='register'){if(nm.length<3||String(b.pw||'').length<6)throw Error('Ник от 3 символов, пароль от 6');if(localSave.name!=='Игрок'&&localSave.name!==nm)throw Error('На этом устройстве уже есть сохранение.');localSave.name=nm;persist()}else if(localSave.name!==nm)throw Error('На этом устройстве другой профиль.');return {token:'offline-local'};}
- if(a==='me'){let d=localSave,l=localLevel();return {id:1,name:d.name,role:'owner',bal:d.bal,inv:d.inv,xp:d.xp,lvl:l,xpFrom:100*(l-1)**2,xpTo:100*l*l,stats:d.stats,worth:localWorth(),count:localCount(),seen:Object.keys(d.seen).length,top:Math.max(0,...Object.keys(d.inv).map(i=>C.phones[i].p)),created:d.created};}
- if(a==='shop'){let ids=C.phones.map(p=>p.id),slot=Math.floor(Date.now()/120000),seed=slot;for(let i=ids.length-1;i>0;i--){seed=(seed*9301+49297)%233280;let j=Math.floor(seed/233280*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}return {ids:ids.slice(0,8),next:(slot+1)*120000,now:Date.now()};}
- if(a==='buy'){let p=C.phones[+b.id];if(!p||localSave.bal<p.p)throw Error('Не хватает тенге');localSave.bal-=p.p;localAdd(p.id);localGain(Math.ceil(p.p/10000));}
- if(a==='sell'){let i=+b.id;if(!localSave.inv[i])throw Error('Нет такого телефона');localSave.inv[i]--;if(!localSave.inv[i])delete localSave.inv[i];localSave.bal+=C.phones[i].p;}
- if(a==='click'){if(!localCount())throw Error('Нужен хотя бы один телефон');let gain=Math.floor(localWorth()*.1);localSave.bal+=gain;localSave.stats.earned+=gain;persist();return {gain,bal:localSave.bal};}
- if(a==='open'){let c=localCases()[+b.id],n=+b.n;if(!c||![1,3].includes(n))throw Error('Неверный кейс');if(localSave.bal<c.price*n)throw Error('Не хватает тенге');localSave.bal-=c.price*n;let drops=[];for(let k=0;k<n;k++){let pool=c.pool,total=pool.reduce((s,x)=>s+x.ch,0),r=Math.random()*total,i=pool[pool.length-1].id;for(let x of pool){r-=x.ch;if(r<=0){i=x.id;break}}localAdd(i);drops.push(i);localGain(20+C.phones[i].r*30)}localSave.stats.cases+=n;persist();return {drops};}
- if(a==='upgrade'){let i=+b.from,t=+b.to;if(!localSave.inv[i]||C.phones[t].p<=C.phones[i].p)throw Error('Неверный выбор');localSave.inv[i]--;if(!localSave.inv[i])delete localSave.inv[i];localSave.stats.up++;let ch=Math.min(.85,Math.max(.03,.95*C.phones[i].p/C.phones[t].p)),win=Math.random()<ch;if(win){localAdd(t);localSave.stats.upw++;localGain(50)}persist();return {win,chance:ch};}
- if(a==='board')return [{id:1,name:localSave.name,v:localWorth()}];
- if(a==='profile')return {name:localSave.name,lvl:localLevel(),worth:localWorth(),count:localCount(),seen:Object.keys(localSave.seen).length};
- if(a==='admin'){if(b.act==='money')localSave.bal+=Math.floor(+b.amt||0);if(b.act==='setbal')localSave.bal=Math.max(0,+b.amt||0);if(b.act==='phone')localAdd(+b.phone,Math.max(1,+b.n||1));if(b.act==='inspect')return {name:localSave.name,bal:localSave.bal,inv:localSave.inv};if(b.act==='stats')return {players:1,online:1};if(b.act==='log')return [];persist();return {ok:1};}
- if(a==='claim')return {ok:1};
- persist();return {ok:1};
+(() => {
+'use strict';
+const phonesRaw=`Redmi|Redmi A3|45000|0
+POCO|POCO C65|52000|0
+Samsung|Galaxy A05|55000|0
+Honor|Honor X5|58000|0
+Realme|Realme C53|60000|0
+Tecno|Tecno Spark 20|65000|0
+Infinix|Infinix Hot 40|68000|0
+Redmi|Redmi 13C|72000|0
+Samsung|Galaxy A15|95000|1
+OPPO|OPPO A58|98000|1
+Vivo|Vivo Y36|100000|1
+POCO|POCO M6 Pro|105000|1
+Redmi|Redmi Note 13|110000|1
+Realme|Realme 12|115000|1
+Samsung|Galaxy A35|175000|2
+iQOO|iQOO Z9|180000|2
+OnePlus|OnePlus Nord CE4|190000|2
+POCO|POCO X6 Pro|195000|2
+Google|Pixel 7a|210000|2
+Redmi|Redmi Note 13 Pro+|220000|2
+Vivo|Vivo V30|230000|2
+Realme|Realme GT 6|260000|3
+Samsung|Galaxy S23 FE|280000|3
+OnePlus|OnePlus 12R|300000|3
+Xiaomi|Xiaomi 13T|310000|3
+Apple|iPhone 13|330000|3
+Google|Pixel 8|340000|3
+Xiaomi|Xiaomi 14T|350000|3
+Apple|iPhone 14|380000|3
+OnePlus|OnePlus 12|420000|4
+iQOO|iQOO 12|430000|4
+Apple|iPhone 15|450000|4
+Xiaomi|Xiaomi 14|470000|4
+Samsung|Galaxy S24|480000|4
+Google|Pixel 9|500000|4
+Apple|iPhone 16|560000|4
+Vivo|Vivo X100 Pro|600000|4
+Apple|iPhone 16 Pro|680000|5
+Samsung|Galaxy S24 Ultra|720000|5
+Xiaomi|Xiaomi 14 Ultra|750000|5
+OPPO|OPPO Find X7 Ultra|780000|5
+Apple|iPhone 16 Pro Max|800000|5
+Samsung|Galaxy S25 Ultra|850000|5
+Samsung|Galaxy Z Fold6|1000000|6
+Apple|iPhone 17 Pro Max|1100000|6
+Samsung|Galaxy Z Fold7|1150000|6
+Vivo|Vivo X Fold3 Pro|1300000|6`;
+const P=phonesRaw.split('\\n').map((s,id)=>{const [b,n,p,r]=s.split('|');return{id,b,n,p:+p,r:+r}});
+const rar=['Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический','Секретный'];
+const colors=['#858b98','#35c979','#3898ff','#b36bff','#ffc83d','#ff4c62','#ff55dc'];
+const key='telefony_offline_save_v1';
+const fresh=()=>({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,created:Date.now()});
+let S;try{S=JSON.parse(localStorage.getItem(key))||fresh()}catch{S=fresh()}
+let tab='shop',sort='price',creator=false;
+const save=()=>localStorage.setItem(key,JSON.stringify(S));
+const fmt=n=>Math.round(n).toLocaleString('ru-RU')+' ₸';
+const worth=()=>Object.entries(S.inv).reduce((a,[i,n])=>a+P[+i].p*n,0);
+const count=()=>Object.values(S.inv).reduce((a,n)=>a+n,0);
+const el=s=>document.querySelector(s);
+function toast(t){const x=el('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2200)}
+function add(id,n=1){S.inv[id]=(S.inv[id]||0)+n;if(!S.seen.includes(+id))S.seen.push(+id);save()}
+function phoneCard(p,extra=''){return '<article class="card" style="--rar:'+colors[p.r]+'"><div class="phone">📱</div><b>'+p.n+'</b><small>'+p.b+' · '+rar[p.r]+'</small><strong>'+fmt(p.p)+'</strong>'+extra+'</article>'}
+function nav(){el('#nav').innerHTML=[['shop','🛒','Магазин'],['cases','🎁','Кейсы'],['inv','🎒','Инвентарь'],['click','👆','Кликер'],['upgrade','⚡','Апгрейд'],['account','👤','Аккаунт']].map(([k,i,t])=>'<button class="'+(tab===k?'active':'')+'" data-tab="'+k+'"><span>'+i+'</span>'+t+'</button>').join('');el('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()})}
+function render(){
+ const root=el('#app');let html='<header><b>📱 ТЕЛЕФОНЫ</b><span>💰 '+fmt(S.money)+'</span></header>';
+ if(tab==='shop'){html+='<h2>Магазин</h2><p class="muted">Выбирай телефон и собирай коллекцию.</p><div class="grid">'+P.map(p=>phoneCard(p,'<button data-buy="'+p.id+'">Купить</button>')).join('')+'</div>'}
+ if(tab==='cases'){const cases=[['Стартовый',25000,0,2],['Редкий',100000,1,4],['Премиум',300000,3,6]];html+='<h2>Кейсы</h2>'+cases.map(([n,cost,min,max],i)=>'<section class="panel"><h3>🎁 '+n+'</h3><p>Цена: '+fmt(cost)+' · редкости: '+rar[min]+' — '+rar[max]+'</p><button data-case="'+i+'">Открыть кейс</button></section>').join('')}
+ if(tab==='inv'){const items=Object.entries(S.inv).filter(([,n])=>n>0).map(([i,n])=>({p:P[+i],n})).sort((a,b)=>sort==='price'?b.p.p-a.p.p:sort==='rarity'?b.p.r-a.p.r:a.p.n.localeCompare(b.p.n));html+='<h2>Инвентарь</h2><p>Телефонов: '+count()+' · стоимость: '+fmt(worth())+'</p><div class="sort"><button data-sort="price">По цене</button><button data-sort="rarity">По редкости</button><button data-sort="name">По названию</button></div><div class="grid">'+(items.length?items.map(({p,n})=>phoneCard(p,'<small>Количество: '+n+'</small><button class="secondary" data-sell="'+p.id+'">Продать за '+fmt(p.p)+'</button>')).join(''):'<p>Пока пусто. Загляни в магазин!</p>')+'</div>'}
+ if(tab==='click'){html+='<h2>Кликер</h2><section class="panel center"><p>Награда за клик — 10% стоимости твоего инвентаря.</p><h2>'+fmt(worth()*.1)+'</h2><button class="click" id="clicker">КЛИК!</button><p>Всего заработано кликами: '+fmt(S.clicks)+'</p></section>'}
+ if(tab==='upgrade'){html+='<h2>Апгрейд</h2><section class="panel"><p>Выбери телефон из коллекции и цель подороже. При неудаче исходный телефон теряется.</p><label>Твой телефон<select id="from"><option value="">Выбрать</option>'+Object.keys(S.inv).filter(i=>S.inv[i]>0).map(i=>'<option value="'+i+'">'+P[i].n+' · '+fmt(P[i].p)+'</option>').join('')+'</select></label><label>Желаемый телефон<select id="to"><option value="">Выбрать</option>'+P.map(p=>'<option value="'+p.id+'">'+p.n+' · '+fmt(p.p)+'</option>').join('')+'</select></label><p id="chance">Шанс зависит от стоимости телефонов.</p><button id="upgrade">Пробовать апгрейд</button></section>'}
+ if(tab==='account'){html+='<h2>Аккаунт</h2><section class="panel"><h3>Мой профиль</h3><p>Локальное сохранение на этом устройстве.</p><p>Баланс: <b>'+fmt(S.money)+'</b></p><p>Коллекция: '+S.seen.length+'/47</p><p>Телефонов: '+count()+'</p><p>Стоимость инвентаря: '+fmt(worth())+'</p><p>Открыто кейсов: '+S.cases+' · апгрейдов: '+S.upgrades+'</p><button class="secondary" id="backup">Скачать сохранение</button> <button class="secondary" id="restore">Импорт сохранения</button><input type="file" id="file" accept="application/json" hidden></section><section class="panel"><h3>Панель создателя</h3><p class="muted">Локальные команды доступны только на этом устройстве.</p><button class="secondary" id="creator">'+(creator?'Скрыть панель':'Открыть панель создателя')+'</button>'+(creator?'<label>Сумма тенге<input id="grantMoney" type="number" value="1000000"></label><button id="grant">Начислить деньги</button><label>Телефон<select id="grantPhone">'+P.map(p=>'<option value="'+p.id+'">'+p.n+'</option>').join('')+'</select></label><label>Количество<input id="grantCount" type="number" value="1" min="1" max="100"></label><button id="grantPhoneBtn">Выдать телефон</button><button class="danger" id="reset">Сбросить весь прогресс</button>':'')+'</section>'}
+ root.innerHTML=html;nav();
+ root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{let p=P[+b.dataset.buy];if(S.money<p.p)return toast('Не хватает денег');S.money-=p.p;add(p.id);toast('Куплено: '+p.n);render()});
+ root.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{let i=+b.dataset.sell;if(!S.inv[i])return;S.inv[i]--;S.money+=P[i].p;save();render();toast('Продано за полную стоимость')});
+ root.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{let i=+b.dataset.case,cs=[[25000,0,2],[100000,1,4],[300000,3,6]][i];if(S.money<cs[0])return toast('Не хватает денег');S.money-=cs[0];let pool=P.filter(p=>p.r>=cs[1]&&p.r<=cs[2]);let weights=pool.map(p=>1/(p.p**.55));let r=Math.random()*weights.reduce((a,v)=>a+v,0),pick=pool[0];for(let j=0;j<pool.length;j++){r-=weights[j];if(r<=0){pick=pool[j];break}}add(pick.id);S.cases++;save();render();toast('Выпал '+pick.n+'!')});
+ root.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{sort=b.dataset.sort;render()});
+ if(el('#clicker'))el('#clicker').onclick=()=>{if(!count())return toast('Сначала купи телефон');let gain=Math.max(1,Math.floor(worth()*.1));S.money+=gain;S.clicks+=gain;save();render()};
+ if(el('#upgrade')){const calc=()=>{let f=el('#from').value,t=el('#to').value;let chance=f!==''&&t!==''&&P[t].p>P[f].p?Math.min(.85,Math.max(.03,.95*P[f].p/P[t].p)):0;el('#chance').textContent='Шанс успеха: '+(chance*100).toFixed(1)+'%';return {f,t,chance}};el('#from').onchange=calc;el('#to').onchange=calc;el('#upgrade').onclick=()=>{let {f,t,chance}=calc();if(!chance||!S.inv[f])return toast('Выбери подходящие телефоны');S.inv[f]--;S.upgrades++;if(Math.random()<chance){add(+t);toast('Успех! Получен '+P[t].n)}else toast('Неудача. Телефон потерян.');save();render()}}
+ if(el('#creator'))el('#creator').onclick=()=>{creator=!creator;render()};
+ if(el('#grant'))el('#grant').onclick=()=>{let n=Math.max(0,Math.floor(+el('#grantMoney').value||0));S.money+=n;save();render();toast('Деньги начислены')};
+ if(el('#grantPhoneBtn'))el('#grantPhoneBtn').onclick=()=>{let n=Math.max(1,Math.min(100,Math.floor(+el('#grantCount').value||1)));add(+el('#grantPhone').value,n);render();toast('Телефон выдан')};
+ if(el('#reset'))el('#reset').onclick=()=>{if(confirm('Точно удалить весь прогресс?')){S=fresh();save();render()}};
+ if(el('#backup'))el('#backup').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.href=u;a.download='telefony-save.json';a.click();URL.revokeObjectURL(u)};
+ if(el('#restore'))el('#restore').onclick=()=>el('#file').click();
+ if(el('#file'))el('#file').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(!x.inv||typeof x.money!=='number')throw Error();S=x;save();render();toast('Сохранение загружено')}catch{toast('Файл сохранения не подходит')}};
 }
-
-const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('ru')+' ₸',RN=()=>C.rar;
-const TABS=[['shop','🛒','Магазин'],['cases','🎁','Кейсы'],['inv','🎒','Инвентарь'],['click','👆','Кликер'],['up','⚡','Апгрейд'],['acc','👤','Аккаунт']];
-async function sync(){me=await call('me');shop=await call('shop');off=shop.now-Date.now();render()}
-const card=(i,x='')=>{const p=C.phones[i];return`<div class="card ${p.r==6?'r6':''}" style="--c:${RC[p.r]}"><div class="ph">📱</div><b>${p.n}</b><small>${p.b} · ${RN()[p.r]}</small><div>${fmt(p.p)}</div>${x}</div>`};
-const V={
- shop:()=>`<h3>Обновление через <span id="tm"></span></h3><div class="grid">${shop.ids.map(i=>card(i,`<button class="b" onclick="act('buy',{id:${i}},'Куплено')">Купить</button>`)).join('')}</div>`,
- cases:()=>C.cases.map(c=>{const g=[0,0,0,0,0,0,0];c.pool.forEach(x=>g[C.phones[x.id].r]+=x.ch);return`<div class="panel"><b>${c.name}</b> — ${fmt(c.price)}<div><small>${g.map((v,r)=>v?RN()[r]+' '+v.toFixed(1)+'%':'').filter(Boolean).join(' · ')}</small></div><button class="b" onclick="openCase(${c.id},1)">Открыть ×1</button> <button class="b" onclick="openCase(${c.id},3)">×3</button><details><summary>Все телефоны</summary>${c.pool.map(x=>`<div>${C.phones[x.id].n}: ${x.ch}%</div>`).join('')}</details></div>`}).join('')+'<div id="drop"></div>',
- inv:()=>{const e=Object.entries(me.inv).map(([i,n])=>[+i,n]).sort((a,b)=>{const A=C.phones[a[0]],B=C.phones[b[0]];return sort=='p'?B.p-A.p:sort=='r'?B.r-A.r:sort=='b'?A.b.localeCompare(B.b):A.n.localeCompare(B.n)});
-  return`<div>${[['p','Цена'],['r','Редкость'],['b','Бренд'],['n','Название']].map(([k,t])=>`<button class="s" onclick="sort='${k}';render()">${t}</button>`).join('')}</div><p>Всего: ${me.count} шт. на ${fmt(me.worth)}</p>${e.length?`<div class="grid">${e.map(([i,n])=>card(i,`<small>Количество: ${n}</small><button class="s" onclick="confirm('Продать за ${fmt(C.phones[i].p)}?')&&act('sell',{id:${i}},'Продано')">Продать</button>`)).join('')}</div>`:'<p>Пусто. Купите телефон в магазине или откройте кейс.</p>'}`},
- click:()=>`<div style="text-align:center"><p>За клик: <b>${fmt(me.worth*.1)}</b> (10% от ${fmt(me.worth)})</p><button id="big" onclick="clk(event)">КЛИК</button><p>Заработано кликами: <b id="ern">${fmt(me.stats.earned)}</b></p>${me.count?'':'<p>Купите хотя бы один телефон, чтобы кликать.</p>'}</div>`,
- up:()=>{const f=up.f!=null&&me.inv[up.f]?up.f:null,t=up.t,ok=f!=null&&t!=null&&C.phones[t].p>C.phones[f].p,ch=ok?Math.min(.85,Math.max(.03,.95*C.phones[f].p/C.phones[t].p)):0;
-  return`<div class="panel"><b>Исходный (из инвентаря)</b><select onchange="up.f=this.value===''?null:+this.value;render()"><option value="">— выберите —</option>${Object.keys(me.inv).map(i=>`<option value="${i}" ${f==i?'selected':''}>${C.phones[i].n} — ${fmt(C.phones[i].p)}</option>`).join('')}</select>${f!=null?card(f):''}
-  <b>Желаемый</b><select onchange="up.t=this.value===''?null:+this.value;render()"><option value="">— выберите —</option>${C.phones.filter(p=>f==null||p.p>C.phones[f].p).map(p=>`<option value="${p.id}" ${t==p.id?'selected':''}>${p.n} — ${fmt(p.p)}</option>`).join('')}</select>${t!=null?card(t):''}
-  <p>Шанс = 0,95 × цена исходного ÷ цена желаемого (от 3% до 85%): <b>${(ch*100).toFixed(1)}%</b></p><p><small>При неудаче исходный телефон сгорает.</small></p><button class="b" ${ok?'':'disabled'} onclick="spin(${f},${t})">КРУТИТЬ</button><div id="ur"></div></div>`},
- acc:()=>`<div class="panel"><h3>${me.name} <small>ID ${me.id}</small></h3><p>Уровень ${me.lvl} · опыт ${me.xp} / ${me.xpTo}</p><div class="bar"><i style="width:${Math.min(100,(me.xp-me.xpFrom)/(me.xpTo-me.xpFrom)*100)}%"></i></div>
-  <p>Баланс: <b>${fmt(me.bal)}</b><br>Инвентарь: ${fmt(me.worth)} · телефонов: ${me.count}<br>Коллекция: ${me.seen}/47 (${Math.round(me.seen/.47)}%)<br>Самый дорогой: ${me.top?fmt(me.top):'—'}<br>Кейсов: ${me.stats.cases} · апгрейдов: ${me.stats.up} (успешных ${me.stats.upw})<br>Регистрация: ${new Date(me.created).toLocaleDateString('ru')}</p><button class="s" onclick="T=null;localStorage.removeItem('t');boot()">Выйти</button></div>
-  <div class="panel"><h3>Таблица лидеров</h3>${[['worth','Инвентарь'],['count','Телефоны'],['bal','Баланс'],['lvl','Уровень'],['seen','Коллекция']].map(([k,t])=>`<button class="s" onclick="loadLb('${k}')">${t}</button>`).join('')}${lbr.map((r,n)=>`<div>${n+1}. <a href="#" style="color:var(--ne)" onclick="prof(${r.id});return false">${r.name}</a> — ${lb=='worth'||lb=='bal'?fmt(r.v):r.v}</div>`).join('')}<pre id="pf"></pre></div>
-  ${me.role=='owner'?adm():`<div class="panel"><b>Код владельца</b><input id="oc" placeholder="Одноразовый код из консоли сервера"><button class="s" onclick="act('claim',{code:$('#oc').value},'Вы — владелец')">Активировать</button></div>`}`};
-const adm=()=>`<div class="panel"><h3>Админ-панель</h3><input id="aa" type="number" placeholder="Сумма тенге"><select id="ap">${C.phones.map(p=>`<option value="${p.id}">${p.n}</option>`).join('')}</select><input id="an" type="number" value="1" placeholder="Количество"><input id="at" placeholder="Игрок (ник или ID). Пусто = вы сами">
- ${[['money','Начислить себе тенге'],['phone','Выдать себе телефон'],['setbal','Изменить баланс'],['inspect','Инвентарь игрока'],['stats','Статистика'],['refresh','Обновить магазин'],['log','Журнал']].map(([a,t])=>`<button class="s" onclick="ad('${a}')">${t}</button>`).join('')}<pre id="ao">${out}</pre></div>`;
-async function ad(a){const own=!$('#at').value;if(['inspect'].includes(a)&&own&&false)return;try{const j=await call('admin',{act:a,amt:$('#aa').value,phone:$('#ap').value,n:$('#an').value,to:$('#at').value||undefined});out=['inspect','stats','log'].includes(a)?JSON.stringify(j,null,1):'Готово';await sync()}catch(e){out=e.message;render()}}
-async function openCase(id,n){const j=await act('open',{id,n});if(j)$('#drop').innerHTML='<div class="grid">'+j.drops.map(i=>`<div class="pop">${card(i)}</div>`).join('')+'</div>'}
-async function spin(f,t){try{const j=await call('upgrade',{from:f,to:t});await sync();up={f:null,t:null};$('#ur').innerHTML=j.win?`<h3 class="pop" style="color:var(--ne)">ПОБЕДА! ${C.phones[t].n} ваш</h3>`:'<h3 class="pop" style="color:#ff3b4e">Неудача — телефон потерян</h3>'}catch(e){toast(e.message)}}
-async function clk(e){try{const j=await call('click');me.bal=j.bal;me.stats.earned+=j.gain;$('#ern').textContent=fmt(me.stats.earned);$('#bal').textContent=fmt(j.bal);const s=document.createElement('div');s.className='fly';s.textContent='+'+fmt(j.gain);s.style.left=(e.clientX-30)+'px';s.style.top=(e.clientY-30)+'px';document.body.append(s);setTimeout(()=>s.remove(),1000)}catch(x){toast(x.message)}}
-async function loadLb(k){lb=k;lbr=await call('board',{k});render()}
-async function prof(id){const p=await call('profile',{id});$('#pf').textContent=`${p.name}: ур. ${p.lvl}, инвентарь ${fmt(p.worth)}, телефонов ${p.count}, коллекция ${p.seen}/47`}
-function render(){if(!T||!me)return;$('#app').innerHTML=`<div class="top"><b>ТЕЛЕФОНЫ</b><span>💰 <b id="bal">${fmt(me.bal)}</b> · ур. ${me.lvl}</span></div>`+V[tab]();$('#nav').innerHTML=TABS.map(([k,i,t])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';render()"><span>${i}</span>${t}</button>`).join('');tick()}
-function tick(){const e=$('#tm');if(e&&shop){const s=Math.max(0,Math.ceil((shop.next-Date.now()-off)/1000));e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s==0&&!tick.l){tick.l=1;setTimeout(()=>{tick.l=0;shop&&call('shop').then(x=>{shop=x;off=x.now-Date.now();tab=='shop'&&render()})},700)}}}
-setInterval(tick,250);
-function loginUI(){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="panel" style="margin-top:12vh"><h2>📱 ТЕЛЕФОНЫ</h2><input id="ln" placeholder="Никнейм" autocomplete="username"><input id="lp" type="password" placeholder="Пароль (от 6 символов)" autocomplete="current-password"><button class="b" onclick="auth('login')">Войти</button> <button class="s" onclick="auth('register')">Регистрация</button></div>`}
-async function auth(a){try{const j=await call(a,{name:$('#ln').value,pw:$('#lp').value});T=j.token;localStorage.t=T;boot()}catch(e){toast(e.message)}}
-function live(){}
-async function boot(){try{C=C||await call('catalog');C.cases=localCases()}catch(e){$('#app').innerHTML='<p>Нет связи с сервером. Проверьте интернет и адрес в config.js.</p>';return}if(!T)return loginUI();try{await sync()}catch(e){loginUI()}}
-boot();live();
+document.addEventListener('DOMContentLoaded',render);render();
+})();
