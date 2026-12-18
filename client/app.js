@@ -60,5 +60,5 @@ setInterval(tick,250);
 function loginUI(){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="panel" style="margin-top:12vh"><h2>📱 ТЕЛЕФОНЫ</h2><input id="ln" placeholder="Никнейм" autocomplete="username"><input id="lp" type="password" placeholder="Пароль (от 6 символов)" autocomplete="current-password"><button class="b" onclick="auth('login')">Войти</button> <button class="s" onclick="auth('register')">Регистрация</button></div>`}
 async function auth(a){try{const j=await call(a,{name:$('#ln').value,pw:$('#lp').value});T=j.token;localStorage.t=T;boot()}catch(e){toast(e.message)}}
 function live(){}
-async function boot(){try{C=C||await call('catalog')}catch(e){$('#app').innerHTML='<p>Нет связи с сервером. Проверьте интернет и адрес в config.js.</p>';return}if(!T)return loginUI();try{await sync()}catch(e){loginUI()}}
+async function boot(){try{C=C||await call('catalog');C.cases=localCases()}catch(e){$('#app').innerHTML='<p>Нет связи с сервером. Проверьте интернет и адрес в config.js.</p>';return}if(!T)return loginUI();try{await sync()}catch(e){loginUI()}}
 boot();live();
