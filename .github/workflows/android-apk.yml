@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "client/**"
+      - "assets/**"
+      - "scripts/**"
       - "package.json"
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
@@ -25,6 +27,8 @@ jobs:
         run: npx cap add android
       - name: Sync web app
         run: npx cap sync android
+      - name: Restore Android launcher icon
+        run: node scripts/generate-icons.cjs
       - name: Check JavaScript and catalog data
         run: |
           node --check client/app.js
