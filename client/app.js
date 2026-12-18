@@ -66,7 +66,7 @@ function card(p,extra='') {
 }
 function header() {
   return '<header class="top"><b>📱 ТЕЛЕФОНЫ</b><span>💰 '+fmt(S.money)+'</span></header>'+
-  '<div class="toolbar"><span class="muted">Телефонов в коллекции: '+total()+'</span><button class="s" id="soundToggle">'+(soundOn?'♫ Звук: ВКЛ':'♫ Звук: ВЫКЛ')+'</button></div>';
+  '<div class="toolbar"><span class="muted">Телефонов: '+total()+' · Обновление через <b id="refreshTimer">02:00</b></span><button class="s" id="soundToggle">'+(soundOn?'♫ Звук: ВКЛ':'♫ Звук: ВЫКЛ')+'</button></div>';
 }
 function nav() {
   const items=[['shop','🛒','Магазин'],['cases','🎁','Кейсы'],['inv','🎒','Сумка'],['click','👆','Кликер'],['upgrade','⚡','Апгрейд'],['account','👤','Профиль']];
