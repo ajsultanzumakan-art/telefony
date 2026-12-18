@@ -22,7 +22,7 @@ function cleanSave(x) {
   return s;
 }
 let S;
-try { S = cleanSave(JSON.parse(localStorage.getItem(KEY) || 'null')); }
+try { S = cleanSave(JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('telefony_offline_save_v1') || 'null')); }
 catch { S = fresh(); }
 const save = () => { try { localStorage.setItem(KEY,JSON.stringify(S)); } catch { toast('Не удалось сохранить прогресс'); } };
 const total = () => Object.values(S.inv).reduce((a,n)=>a+n,0);
@@ -66,7 +66,7 @@ function card(p,extra='') {
 }
 function header() {
   return '<header class="top"><b>📱 ТЕЛЕФОНЫ</b><span>💰 '+fmt(S.money)+'</span></header>'+
-  '<div class="toolbar"><span class="muted">Телефонов: '+total()+' · Обновление через <b id="refreshTimer">02:00</b></span><button class="s" id="soundToggle">'+(soundOn?'♫ Звук: ВКЛ':'♫ Звук: ВЫКЛ')+'</button></div>';
+  '<div class="toolbar"><span class="muted">Телефонов: '+total()+' · Смена телефона дня через <b id="refreshTimer">02:00</b></span><button class="s" id="soundToggle">'+(soundOn?'♫ Звук: ВКЛ':'♫ Звук: ВЫКЛ')+'</button></div>';
 }
 function nav() {
   const items=[['shop','🛒','Магазин'],['cases','🎁','Кейсы'],['inv','🎒','Сумка'],['click','👆','Кликер'],['upgrade','⚡','Апгрейд'],['account','👤','Профиль']];
@@ -192,7 +192,7 @@ function tick() {
   if(left===0){featuredOffset=(featuredOffset+1)%Math.max(1,P.length);refreshAt=Date.now()+120000;if(tab==='shop')render();}
 }
 document.addEventListener('DOMContentLoaded',()=>{
-  const root=$('#app');root.addEventListener('click',handleClick);render();setInterval(tick,1000);
+  const root=$('#app');root.addEventListener('click',handleClick);$('#nav').addEventListener('click',handleClick);render();setInterval(tick,1000);
 });
 if(document.readyState!=='loading'){const root=$('#app');root.addEventListener('click',handleClick);render();setInterval(tick,1000);}
 })();
