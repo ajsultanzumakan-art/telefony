@@ -25,8 +25,11 @@ jobs:
         run: npx cap add android
       - name: Sync web app
         run: npx cap sync android
-      - name: Check JavaScript syntax
-        run: node --check client/app.js && node --check client/catalog.js
+      - name: Check JavaScript and catalog data
+        run: |
+          node --check client/app.js
+          node --check client/catalog.js
+          node -e "const fs=require('fs'),vm=require('vm'),ctx={window:{}};vm.runInNewContext(fs.readFileSync('client/catalog.js','utf8'),ctx);const p=ctx.window.TELEFONY_PHONES;if(!Array.isArray(p)||p.length<7||p.some((x,i)=>x.id!==i||!x.n||!x.b||!Number.isFinite(x.launchPrice)||x.launchPrice<=0||!Number.isInteger(x.r)||x.r<0||x.r>6))process.exit(1);console.log('Validated '+p.length+' phone records')"
       - name: Build APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
