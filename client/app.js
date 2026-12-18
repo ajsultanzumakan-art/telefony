@@ -1,10 +1,35 @@
 const API=window.API_BASE||'',RC=['#8a8f98','#3ddc84','#3b9dff','#a95cff','#ffc933','#ff3b4e','#ff4df0'];
-let T=localStorage.t,C,me,shop,tab='shop',sort='p',up={f:null,t:null},lb='worth',lbr=[],off=0,out='';
+let T=localStorage.t||'offline-local',C,me,shop,tab='shop',sort='p',up={f:null,t:null},lb='worth',lbr=[],off=0,out='';
+
+let localSave=(()=>{try{return JSON.parse(localStorage.getItem('telefony_save'))}catch(e){return null}})();
+const persist=()=>localStorage.setItem('telefony_save',JSON.stringify(localSave));
+const freshLocal=()=>({name:'Игрок',bal:100000,inv:{},seen:{},xp:0,stats:{cases:0,up:0,upw:0,earned:0},created:Date.now(),role:'owner'});
+const localWorth=()=>Object.entries(localSave.inv).reduce((s,[i,n])=>s+C.phones[i].p*n,0);
+const localCount=()=>Object.values(localSave.inv).reduce((a,b)=>a+b,0);
+const localLevel=()=>Math.floor(Math.sqrt(localSave.xp/100))+1;
+const localAdd=(i,n=1)=>{localSave.inv[i]=(localSave.inv[i]||0)+n;localSave.seen[i]=1};
+const localGain=x=>{let old=localLevel();localSave.xp+=x;for(let l=old+1;l<=localLevel();l++)localSave.bal+=5000*l};
+const localCases=()=>[['Бюджетный',p=>p.r<=1],['Redmi / POCO',p=>/Redmi|POCO/.test(p.b)],['Samsung',p=>p.b==='Samsung'],['Apple',p=>p.b==='Apple'],['Флагманский',p=>p.r>=3],['Премиум',p=>p.r>=4],['Секретный',p=>p.r>=5]].map(([name,fn],id)=>{let pool=C.phones.filter(fn).map(p=>p.id),tot=pool.reduce((s,i)=>s+[50,25,13,7,3.5,1.3,.2][C.phones[i].r],0);return{id,name,pool:pool.map(i=>({id:i,ch:+(([50,25,13,7,3.5,1.3,.2][C.phones[i].r]/tot)*100).toFixed(2)})),price:Math.round(pool.reduce((s,i)=>s+[50,25,13,7,3.5,1.3,.2][C.phones[i].r]*C.phones[i].p,0)/tot*1.1/1000)*1000}});
+async function call(a,b={}) {
+ if(a==='catalog') return {phones:window.TELEFONY_PHONES,rar:['Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический','Секретный'],cases:[]};
+ if(!localSave)localSave=freshLocal();
+ if(a==='register'||a==='login'){let nm=String(b.name||'Игрок');if(a==='register'){if(nm.length<3||String(b.pw||'').length<6)throw Error('Ник от 3 символов, пароль от 6');if(localSave.name!=='Игрок'&&localSave.name!==nm)throw Error('На этом устройстве уже есть сохранение.');localSave.name=nm;persist()}else if(localSave.name!==nm)throw Error('На этом устройстве другой профиль.');return {token:'offline-local'};}
+ if(a==='me'){let d=localSave,l=localLevel();return {id:1,name:d.name,role:'owner',bal:d.bal,inv:d.inv,xp:d.xp,lvl:l,xpFrom:100*(l-1)**2,xpTo:100*l*l,stats:d.stats,worth:localWorth(),count:localCount(),seen:Object.keys(d.seen).length,top:Math.max(0,...Object.keys(d.inv).map(i=>C.phones[i].p)),created:d.created};}
+ if(a==='shop'){let ids=C.phones.map(p=>p.id),slot=Math.floor(Date.now()/120000),seed=slot;for(let i=ids.length-1;i>0;i--){seed=(seed*9301+49297)%233280;let j=Math.floor(seed/233280*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}return {ids:ids.slice(0,8),next:(slot+1)*120000,now:Date.now()};}
+ if(a==='buy'){let p=C.phones[+b.id];if(!p||localSave.bal<p.p)throw Error('Не хватает тенге');localSave.bal-=p.p;localAdd(p.id);localGain(Math.ceil(p.p/10000));}
+ if(a==='sell'){let i=+b.id;if(!localSave.inv[i])throw Error('Нет такого телефона');localSave.inv[i]--;if(!localSave.inv[i])delete localSave.inv[i];localSave.bal+=C.phones[i].p;}
+ if(a==='click'){if(!localCount())throw Error('Нужен хотя бы один телефон');let gain=Math.floor(localWorth()*.1);localSave.bal+=gain;localSave.stats.earned+=gain;persist();return {gain,bal:localSave.bal};}
+ if(a==='open'){let c=localCases()[+b.id],n=+b.n;if(!c||![1,3].includes(n))throw Error('Неверный кейс');if(localSave.bal<c.price*n)throw Error('Не хватает тенге');localSave.bal-=c.price*n;let drops=[];for(let k=0;k<n;k++){let pool=c.pool,total=pool.reduce((s,x)=>s+x.ch,0),r=Math.random()*total,i=pool[pool.length-1].id;for(let x of pool){r-=x.ch;if(r<=0){i=x.id;break}}localAdd(i);drops.push(i);localGain(20+C.phones[i].r*30)}localSave.stats.cases+=n;persist();return {drops};}
+ if(a==='upgrade'){let i=+b.from,t=+b.to;if(!localSave.inv[i]||C.phones[t].p<=C.phones[i].p)throw Error('Неверный выбор');localSave.inv[i]--;if(!localSave.inv[i])delete localSave.inv[i];localSave.stats.up++;let ch=Math.min(.85,Math.max(.03,.95*C.phones[i].p/C.phones[t].p)),win=Math.random()<ch;if(win){localAdd(t);localSave.stats.upw++;localGain(50)}persist();return {win,chance:ch};}
+ if(a==='board')return [{id:1,name:localSave.name,v:localWorth()}];
+ if(a==='profile')return {name:localSave.name,lvl:localLevel(),worth:localWorth(),count:localCount(),seen:Object.keys(localSave.seen).length};
+ if(a==='admin'){if(b.act==='money')localSave.bal+=Math.floor(+b.amt||0);if(b.act==='setbal')localSave.bal=Math.max(0,+b.amt||0);if(b.act==='phone')localAdd(+b.phone,Math.max(1,+b.n||1));if(b.act==='inspect')return {name:localSave.name,bal:localSave.bal,inv:localSave.inv};if(b.act==='stats')return {players:1,online:1};if(b.act==='log')return [];persist();return {ok:1};}
+ if(a==='claim')return {ok:1};
+ persist();return {ok:1};
+}
+
 const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('ru')+' ₸',RN=()=>C.rar;
 const TABS=[['shop','🛒','Магазин'],['cases','🎁','Кейсы'],['inv','🎒','Инвентарь'],['click','👆','Кликер'],['up','⚡','Апгрейд'],['acc','👤','Аккаунт']];
-async function call(a,b={}){const r=await fetch(API+'/api/'+a,{method:'POST',headers:{'content-type':'application/json','x-token':T||''},body:JSON.stringify(b)}),j=await r.json();if(r.status==401){T=null;localStorage.removeItem('t')}if(!r.ok)throw new Error(j.e||'Ошибка');return j}
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._);t._=setTimeout(()=>t.style.display='none',2600)}
-async function act(a,b,msg){try{const j=await call(a,b);await sync();if(msg)toast(msg);return j}catch(e){toast(e.message);if(!T)boot()}}
 async function sync(){me=await call('me');shop=await call('shop');off=shop.now-Date.now();render()}
 const card=(i,x='')=>{const p=C.phones[i];return`<div class="card ${p.r==6?'r6':''}" style="--c:${RC[p.r]}"><div class="ph">📱</div><b>${p.n}</b><small>${p.b} · ${RN()[p.r]}</small><div>${fmt(p.p)}</div>${x}</div>`};
 const V={
@@ -34,6 +59,6 @@ function tick(){const e=$('#tm');if(e&&shop){const s=Math.max(0,Math.ceil((shop.
 setInterval(tick,250);
 function loginUI(){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="panel" style="margin-top:12vh"><h2>📱 ТЕЛЕФОНЫ</h2><input id="ln" placeholder="Никнейм" autocomplete="username"><input id="lp" type="password" placeholder="Пароль (от 6 символов)" autocomplete="current-password"><button class="b" onclick="auth('login')">Войти</button> <button class="s" onclick="auth('register')">Регистрация</button></div>`}
 async function auth(a){try{const j=await call(a,{name:$('#ln').value,pw:$('#lp').value});T=j.token;localStorage.t=T;boot()}catch(e){toast(e.message)}}
-function live(){const s=document.createElement('script');s.src=API+'/socket.io/socket.io.js';s.onload=()=>{const so=io(API||undefined);so.on('shop',async()=>{if(T){shop=await call('shop');off=shop.now-Date.now();tab=='shop'&&render()}})};document.head.append(s)}
+function live(){}
 async function boot(){try{C=C||await call('catalog')}catch(e){$('#app').innerHTML='<p>Нет связи с сервером. Проверьте интернет и адрес в config.js.</p>';return}if(!T)return loginUI();try{await sync()}catch(e){loginUI()}}
 boot();live();
