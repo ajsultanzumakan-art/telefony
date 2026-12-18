@@ -1,0 +1,24 @@
+name: Import uploaded game ZIP
+on:
+  push:
+    paths:
+      - "import.trigger"
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract project
+        run: |
+          unzip -q telefony.zip -d /tmp/telefony
+          cp -R /tmp/telefony/telefony/. .
+          rm -f telefony.zip import.trigger
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import complete Telefony game source"
+          git push
