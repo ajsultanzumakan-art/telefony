@@ -6,7 +6,7 @@ const COLORS = ['#858b98','#35c979','#3898ff','#b36bff','#ffc83d','#ff4c62','#ff
 const KEY = 'telefony_offline_save_v2';
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(Number(n)||0).toLocaleString('ru-RU') + ' ₸';
-const fresh = () => ({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,created:Date.now()});
+const fresh = () => ({money:150000,inv:{},seen:[],clicks:0,cases:0,upgrades:0,market:{},shopIds:[],created:Date.now()});
 function cleanSave(x) {
   if (!x || typeof x !== 'object') return fresh();
   const s = fresh();
@@ -18,6 +18,9 @@ function cleanSave(x) {
   }
   s.seen = Array.isArray(x.seen) ? x.seen.filter(id => Number.isInteger(+id) && P[+id]).map(Number) : [];
   for (const k of ['clicks','cases','upgrades']) s[k] = Math.max(0,Number(x[k])||0);
+  s.market = {};
+  if (x.market && typeof x.market === 'object') for (const [k,v] of Object.entries(x.market)) { const id=Number(k); if (P[id] && Number.isFinite(+v)) s.market[id]=Math.max(Math.round(P[id].launchPrice*.6),Math.min(Math.round(P[id].launchPrice*1.15),Math.round(+v))); }
+  s.shopIds = Array.isArray(x.shopIds) ? [...new Set(x.shopIds.map(Number).filter(id=>P[id]))].slice(0,12) : [];
   s.created = Number(x.created)||Date.now();
   return s;
 }
@@ -26,9 +29,20 @@ try { S = cleanSave(JSON.parse(localStorage.getItem(KEY) || localStorage.getItem
 catch { S = fresh(); }
 const save = () => { try { localStorage.setItem(KEY,JSON.stringify(S)); } catch { toast('Не удалось сохранить прогресс'); } };
 const total = () => Object.values(S.inv).reduce((a,n)=>a+n,0);
-const worth = () => Object.entries(S.inv).reduce((a,[id,n])=>a+(P[+id]?.p||0)*n,0);
+const price = p => Math.round(S.market[p.id] || p.launchPrice || p.p);
+const cost = p => Math.round(price(p)*0.72);
+const worth = () => Object.entries(S.inv).reduce((a,[id,n])=>a+(P[+id]?price(P[+id]):0)*n,0);
 let tab='shop', sort='price', creator=false, busy=false, soundOn=false, audio=null, musicTimer=null;
-let refreshAt=Date.now()+120000, featuredOffset=0;
+let refreshAt=Date.now()+120000;
+function refreshMarket(initial=false) {
+  for (const p of P) {
+    const old=price(p), drift=initial?0.0:(Math.random()*0.10-0.045);
+    S.market[p.id]=Math.max(Math.round(p.launchPrice*.6),Math.min(Math.round(p.launchPrice*1.15),Math.round(old*(1+drift))));
+  }
+  const shuffled=P.slice().sort(()=>Math.random()-.5);
+  S.shopIds=shuffled.slice(0,12).map(p=>p.id);
+  save();
+}
 function toast(msg) {
   const x=$('#toast'); if(!x)return;
   x.textContent=msg; x.classList.add('show');
@@ -62,7 +76,7 @@ function startMusic() {
 }
 function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;}
 function card(p,extra='') {
-  return '<article class="card" style="--c:'+COLORS[p.r]+'"><div class="ph">📱</div><b>'+p.n+'</b><small>'+p.b+' · '+RAR[p.r]+'</small><strong>'+fmt(p.p)+'</strong>'+extra+'</article>';
+  return '<article class="card" style="--c:'+COLORS[p.r]+'"><div class="ph">📱</div><b>'+p.n+'</b><small>'+p.b+' · '+RAR[p.r]+'</small><strong>'+fmt(price(p))+'</strong>'+extra+'</article>';
 }
 function header() {
   return '<header class="top"><b>📱 ТЕЛЕФОНЫ</b><span>💰 '+fmt(S.money)+'</span></header>'+
@@ -76,8 +90,9 @@ function render() {
   const root=$('#app'); if(!root)return;
   let html=header();
   if(tab==='shop') {
-    const ordered=P.slice(featuredOffset).concat(P.slice(0,featuredOffset));
-    html+='<h2>Магазин</h2><section class="panel"><b>✨ Телефон дня</b><p>'+ (ordered[0]?.n||'') +' · '+fmt(ordered[0]?.p||0)+'</p><small class="muted">Витрина обновляется каждые 2 минуты</small></section><div class="grid">'+P.map(p=>card(p,'<button class="b" data-buy="'+p.id+'">Купить</button>')).join('')+'</div>';
+    const stock=(S.shopIds.length?S.shopIds:P.slice(0,12).map(p=>p.id)).map(id=>P[id]).filter(Boolean);
+    const featured=stock[0];
+    html+='<h2>Магазин</h2><section class="panel"><b>✨ Телефон дня</b><p>'+ (featured?.n||'') +' · '+fmt(featured?price(featured):0)+'</p><small class="muted">Ассортимент и рыночные цены обновляются каждые 2 минуты.</small></section><div class="grid">'+stock.map(p=>card(p,'<small>Себестоимость: '+fmt(cost(p))+'</small><button class="b" data-buy="'+p.id+'">Купить за '+fmt(cost(p))+'</button>')).join('')+'</div>';
   }
   if(tab==='cases') {
     const cases=[['Стартовый',25000,0,2,'Для начала коллекции'],['Редкий',100000,1,4,'Больше шансов на ценные модели'],['Премиум',300000,3,6,'Самые редкие смартфоны']];
@@ -85,12 +100,12 @@ function render() {
   }
   if(tab==='inv') {
     const items=Object.entries(S.inv).filter(([,n])=>n>0).map(([i,n])=>({p:P[+i],n})).filter(x=>x.p);
-    items.sort((a,b)=>sort==='price'?b.p.p-a.p.p:sort==='rarity'?b.p.r-a.p.r:a.p.n.localeCompare(b.p.n));
+    items.sort((a,b)=>sort==='price'?price(b.p)-price(a.p):sort==='rarity'?b.p.r-a.p.r:a.p.n.localeCompare(b.p.n));
     html+='<h2>Инвентарь</h2><section class="panel"><b>Всего телефонов: '+total()+'</b><p>Общая стоимость: '+fmt(worth())+'</p><div class="sort"><button class="s" data-sort="price">Цена</button><button class="s" data-sort="rarity">Редкость</button><button class="s" data-sort="name">Название</button></div></section><div class="grid">'+(items.length?items.map(({p,n})=>card(p,'<small>В наличии: '+n+'</small><button class="s" data-sell="'+p.id+'">Продать за '+fmt(p.p)+'</button>')).join(''):'<section class="panel">Пока пусто. Купи телефон или открой кейс!</section>')+'</div>';
   }
   if(tab==='click') html+='<h2>Кликер</h2><section class="panel center"><p>Каждый клик приносит 10% стоимости твоей коллекции.</p><h2>'+fmt(worth()*.1)+'</h2><button class="click" id="clicker">КЛИК!</button><p>Заработано кликами: '+fmt(S.clicks)+'</p></section>';
   if(tab==='upgrade') {
-    html+='<h2>Апгрейд</h2><section class="panel"><p>Поставь свой телефон и выбери модель дороже. При неудаче исходный телефон теряется.</p><label>Твой телефон<select id="from"><option value="">Выбрать</option>'+Object.keys(S.inv).filter(i=>S.inv[i]>0&&P[+i]).map(i=>'<option value="'+i+'">'+P[i].n+' · '+fmt(P[i].p)+'</option>').join('')+'</select></label><label>Желаемый телефон<select id="to"><option value="">Выбрать</option>'+P.map(p=>'<option value="'+p.id+'">'+p.n+' · '+fmt(p.p)+'</option>').join('')+'</select></label><p id="chance">Выбери две модели.</p><button class="b" id="upgrade">Попробовать</button></section>';
+    html+='<h2>Апгрейд</h2><section class="panel"><p>Поставь свой телефон и выбери модель дороже. При неудаче исходный телефон теряется.</p><label>Твой телефон<select id="from"><option value="">Выбрать</option>'+Object.keys(S.inv).filter(i=>S.inv[i]>0&&P[+i]).map(i=>'<option value="'+i+'">'+P[i].n+' · '+fmt(price(P[i]))+'</option>').join('')+'</select></label><label>Желаемый телефон<select id="to"><option value="">Выбрать</option>'+P.map(p=>'<option value="'+p.id+'">'+p.n+' · '+fmt(price(p))+'</option>').join('')+'</select></label><p id="chance">Выбери две модели.</p><button class="b" id="upgrade">Попробовать</button></section>';
   }
   if(tab==='account') {
     html+='<h2>Профиль</h2><section class="panel"><h3>Статистика</h3><p>Баланс: <b>'+fmt(S.money)+'</b></p><p>Коллекция: '+S.seen.length+'/'+P.length+'</p><p>Телефонов: '+total()+'</p><p>Стоимость: '+fmt(worth())+'</p><p>Кейсов открыто: '+S.cases+' · апгрейдов: '+S.upgrades+'</p><button class="s" id="backup">Экспорт сохранения</button> <button class="s" id="restore">Импорт сохранения</button><input type="file" id="file" accept="application/json" hidden></section><section class="panel"><h3>Панель создателя</h3><p class="muted">Выдача денег и телефонов действует только в этом локальном сохранении.</p><button class="s" id="creator">'+(creator?'Скрыть':'Открыть')+'</button>'+(creator?'<label>Сумма тенге<input id="grantMoney" type="number" value="1000000" min="0"></label><button class="b" id="grant">Начислить деньги</button><label>Телефон<select id="grantPhone">'+P.map(p=>'<option value="'+p.id+'">'+p.n+'</option>').join('')+'</select></label><label>Количество<input id="grantCount" type="number" value="1" min="1" max="100"></label><button class="b" id="grantPhoneBtn">Выдать телефон</button><button class="s danger" id="reset">Сбросить прогресс</button>':'')+'</section>';
@@ -115,8 +130,8 @@ function bindPage() {
 }
 function calcChance() {
   const f=$('#from')?.value,t=$('#to')?.value;if(!$('#chance'))return;
-  const ok=f!==''&&t!==''&&P[+t]?.p>P[+f]?.p;
-  const chance=ok?Math.min(.85,Math.max(.03,.95*P[+f].p/P[+t].p)):0;
+  const ok=f!==''&&t!==''&&price(P[+t])>price(P[+f]);
+  const chance=ok?Math.min(.85,Math.max(.03,.95*price(P[+f])/price(P[+t]))):0;
   $('#chance').textContent=ok?'Шанс успеха: '+(chance*100).toFixed(1)+'%':'Выбери телефон и модель дороже.';
   return {f,t,chance};
 }
@@ -139,12 +154,12 @@ function openCase(index) {
   if(busy)return;
   const cases=[[25000,0,2],[100000,1,4],[300000,3,6]],cfg=cases[index];
   if(!cfg)return toast('Неизвестный кейс');
-  const [cost,min,max]=cfg;
-  if(S.money<cost)return toast('Не хватает денег');
+  const [caseCost,min,max]=cfg;
+  if(S.money<caseCost)return toast('Не хватает денег');
   const pool=P.filter(p=>p.r>=min&&p.r<=max);if(!pool.length)return toast('В кейсе нет телефонов');
   const weights=pool.map(p=>1/Math.pow(p.p,.55));let roll=Math.random()*weights.reduce((a,v)=>a+v,0),pick=pool[0];
   for(let i=0;i<pool.length;i++){roll-=weights[i];if(roll<=0){pick=pool[i];break;}}
-  S.money-=cost;save();busy=true;
+  S.money-=caseCost;save();busy=true;
   const overlay=document.createElement('div');overlay.className='roulette-overlay';
   overlay.innerHTML='<section class="roulette-box"><h2>🎰 Открытие кейса</h2><p>Какой смартфон тебе попадётся?</p><div class="roulette-window"><div class="roulette-pointer"></div><div class="roulette-track"></div></div><p class="roulette-status">Рулетка крутится...</p><button class="roulette-close" disabled>Крутим...</button></section>';
   document.body.appendChild(overlay);
@@ -159,7 +174,7 @@ function openCase(index) {
   const finish=()=>{
     if(settled)return;settled=true;clearTimeout(fallbackTimer);
     addPhone(pick.id);S.cases++;save();busy=false;
-    status.textContent='🎉 Выпал '+pick.n+' · '+fmt(pick.p);
+    status.textContent='🎉 Выпал '+pick.n+' · '+fmt(price(pick));
     close.disabled=false;close.textContent='Забрать телефон';tone(880,.22);
     close.onclick=()=>{overlay.remove();render();toast('Получен '+pick.n+'!');};
   };
@@ -181,15 +196,15 @@ function openCase(index) {
 function handleClick(e) {
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab){tab=b.dataset.tab;render();return;}
-  if(b.dataset.buy!==undefined){const p=P[+b.dataset.buy];if(!p)return;if(S.money<p.p)return toast('Не хватает денег');S.money-=p.p;addPhone(p.id);tone(620);render();toast('Куплено: '+p.n);return;}
-  if(b.dataset.sell!==undefined){const id=+b.dataset.sell;if(!S.inv[id])return;S.inv[id]--;S.money+=P[id].p;save();tone(480);render();toast('Продано за полную стоимость');return;}
+  if(b.dataset.buy!==undefined){const p=P[+b.dataset.buy];if(!p)return;if(S.money<cost(p))return toast('Не хватает денег');S.money-=cost(p);addPhone(p.id);tone(620);render();toast('Куплено: '+p.n);return;}
+  if(b.dataset.sell!==undefined){const id=+b.dataset.sell;if(!S.inv[id])return;S.inv[id]--;S.money+=price(P[id]);save();tone(480);render();toast('Продано за полную стоимость');return;}
   if(b.dataset.case!==undefined){openCase(+b.dataset.case);return;}
   if(b.dataset.sort){sort=b.dataset.sort;render();}
 }
 function tick() {
   const left=Math.max(0,refreshAt-Date.now()),m=String(Math.floor(left/60000)).padStart(2,'0'),s=String(Math.floor(left/1000)%60).padStart(2,'0');
   const timer=$('#refreshTimer');if(timer)timer.textContent=m+':'+s;
-  if(left===0){featuredOffset=(featuredOffset+1)%Math.max(1,P.length);refreshAt=Date.now()+120000;if(tab==='shop')render();}
+  if(left===0){refreshMarket();refreshAt=Date.now()+120000;if(tab==='shop')render();toast('Ассортимент и цены обновлены!');}
 }
 function init(){
   if(window.__telefonyInit)return;window.__telefonyInit=true;
@@ -197,6 +212,8 @@ function init(){
   if(!root||!navigation)return;
   root.addEventListener('click',handleClick);
   navigation.addEventListener('click',handleClick);
+  if(!S.shopIds.length)refreshMarket(true);
+  if(!Object.keys(S.market).length)refreshMarket(true);
   render();setInterval(tick,1000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
