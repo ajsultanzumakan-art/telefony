@@ -6,7 +6,11 @@ on:
     paths:
       - "index.html"
       - "three.module.min.js"
-      - "app/src/main/assets/**"
+      - "app/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "assets/**"
+      - ".github/workflows/build-apk.yml"
       - ".github/workflows/package-offline-source.yml"
 
 jobs:
@@ -19,28 +23,45 @@ jobs:
       - name: Assemble source package
         shell: bash
         run: |
-          mkdir -p offline-phone-reseller/android/app/src/main/assets
-          cp index.html three.module.min.js offline-phone-reseller/
-          cp app/src/main/assets/index.html app/src/main/assets/three.module.min.js offline-phone-reseller/android/app/src/main/assets/
-          cp app/src/main/AndroidManifest.xml offline-phone-reseller/android/
+          mkdir -p offline-phone-reseller/android-project
+          mkdir -p offline-phone-reseller/web
+          cp index.html three.module.min.js offline-phone-reseller/web/
+          cp settings.gradle.kts build.gradle.kts gradle.properties offline-phone-reseller/android-project/
+          cp -R app offline-phone-reseller/android-project/
+          mkdir -p offline-phone-reseller/android-project/assets
+          cp assets/app-icon.svg offline-phone-reseller/android-project/assets/
+          mkdir -p offline-phone-reseller/android-project/.github/workflows
+          cp .github/workflows/build-apk.yml offline-phone-reseller/android-project/.github/workflows/
           cat > offline-phone-reseller/README.txt <<'EOF'
           SIMULATOR OF SMARTPHONE RESELLER — STAGE 1
 
           WEB / GITHUB PAGES:
+          - Open the web/ directory.
           - Keep index.html and three.module.min.js in the same directory.
-          - Publish that directory as the GitHub Pages site root.
-          - All phone artwork is generated locally as SVG data images.
-          - Three.js is loaded from the local file, not from a CDN.
+          - Publish the contents of web/ as the GitHub Pages site root.
+          - Phone artwork is generated locally as SVG data images.
+          - Three.js is loaded locally; a network connection is not required.
 
-          ANDROID WEBVIEW:
-          - Keep android/app/src/main/assets/index.html and three.module.min.js together.
-          - The Android WebView should load index.html through WebViewAssetLoader.
-          - Internet permission is not required for the game.
+          ANDROID PROJECT:
+          - The complete Gradle project is in android-project/.
+          - Open android-project/ in Android Studio.
+          - The WebView assets are in android-project/app/src/main/assets/.
+          - Keep index.html and three.module.min.js together in that assets folder.
+          - The AndroidManifest does not request INTERNET permission.
+          - The supplied build workflow builds a DEBUG APK.
+          - The file android-project/assets/app-icon.svg is source artwork; it still needs to be imported as Android launcher mipmap/adaptive icon resources.
 
           SAVE DATA:
-          - Existing localStorage key resellerSaveV1 is kept.
-          - Save format has version 2 with migration from the old format.
+          - Existing localStorage key resellerSaveV1 is retained.
+          - Save format version 2 migrates old saves automatically.
           - Export / import is available in the in-game Settings tab.
+
+          BUILD / RELEASE NOTES:
+          - The included workflow builds app-debug.apk.
+          - A signed release APK/AAB is not configured.
+          - For release, create a private keystore, keep passwords in CI secrets, configure signingConfigs.release, and set release debuggable=false.
+          - Do not commit the keystore or passwords to the repository.
+          - usesCleartextTraffic remains false.
 
           STAGE 1 ONLY:
           This package does not include the Stage 2 city expansion.
