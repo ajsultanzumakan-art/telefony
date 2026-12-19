@@ -6,6 +6,25 @@ from urllib.parse import urlencode
 import json, re, shutil, time
 
 ROOT = Path(__file__).resolve().parents[1]
+BASE_PHOTOS = {
+"iphone13.png":"https://images.fixje.nl/wp-content/uploads/2022/09/Refurbished-iPhone-13-blauw-1.png",
+"iphone15.png":"https://media.tatacroma.com/Croma%20Assets/Communication/Mobiles/Images/300749_0_hyore5.png",
+"samsungS23.jpg":"https://www.movilable.com/static/img/samsung_galaxy_s23/001_galaxy_s23_front_cream.jpg",
+"samsungA54.jpg":"https://cheapprice.pk/image/cache/catalog/samsung-galaxy-a54-500x500.jpg",
+"redmi.png":"https://i05.appmifile.com/152_operator_uk/20/09/2023/01198dee8b7b1f27c90118b740da72ee.png?h=696&height=696&thumb=1&w=1044&width=1044",
+"pixel.jpg":"https://cdn.kalvo.com/uploads/img/gallery/56035-google-pixel-8-2.jpg",
+"oneplus.jpg":"https://images.fonearena.com/blog/wp-content/uploads/2022/12/OnePlus-11.jpg",
+"poco.png":"https://i0.wp.com/mstore.ie/wp-content/uploads/2023/07/POCO-F5-Blue.png?fit=1600%2C1600&ssl=1",
+"huawei.jpg":"https://m.media-amazon.com/images/I/31TZ8ak0J6L._SL500_.jpg",
+"nothing.jpg":"https://i.ebayimg.com/images/g/CL0AAOSwhgVlOYRx/s-l1600.jpg",
+"sony.jpg":"https://cdn.al-ain.com/lg/images/2022/5/15/140-010503-sony-xperia-iv-price-specifications-7.jpeg",
+"realme.jpg":"https://marketing.brain.com.ua/static/articles_description_ru/img_20240211014800.jpeg",
+"vivo.png":"https://asia-exstatic-vivofs.vivo.com/PSee2l50xoirPK7y/1694494876749/e8ffe912aa9074ecfe35261f663d1929.png",
+"motorola.png":"https://cdn.beebom.com/mobile/2023/11/Motorola-Edge-40.png",
+"oppo.jpg":"https://cdn.media.amplience.net/i/xcite/543237-01?fmt=auto&img404=default&qlt=75&w=2048",
+"honor.webp":"https://img02.honorfile.com/eu/de/honor/pms/product/6936520830336/800_800_90Percent_F45FEF1D8754D6769169F776F761A4708AC73400EA7CB621mp.webp",
+"asus.png":"https://cdn.27.ua/sc--media--prod/default/34/6f/63/346f6370-4776-4e65-8649-6c253ed8f8f6.png",
+}
 MODELS = [
 "iPhone 11","iPhone 12","iPhone 13","iPhone 14","iPhone 15","iPhone 15 Pro","iPhone SE 2022",
 "Galaxy A14","Galaxy A24","Galaxy A34","Galaxy A54","Galaxy S21","Galaxy S22","Galaxy S23","Galaxy S24 Ultra",
@@ -64,6 +83,18 @@ def find_image(model):
         except Exception:
             pass
     return None,None
+
+# Seed brand fallback images before attempting exact model searches.
+base_dir=ROOT/"phones"
+base_dir.mkdir(parents=True,exist_ok=True)
+for filename,url in BASE_PHOTOS.items():
+    target=base_dir/filename
+    if target.exists() and target.stat().st_size>2048: continue
+    try:
+        data=request(url)
+        if valid(data): target.write_bytes(data); print("Downloaded fallback",filename,len(data))
+    except Exception as exc:
+        print("Base image unavailable",filename,exc)
 
 out=ROOT/"phones"/"models"
 out.mkdir(parents=True,exist_ok=True)
