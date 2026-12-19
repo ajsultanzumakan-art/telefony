@@ -1,0 +1,55 @@
+name: Package Offline Game Source
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "index.html"
+      - "three.module.min.js"
+      - "app/src/main/assets/**"
+      - ".github/workflows/package-offline-source.yml"
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Assemble source package
+        shell: bash
+        run: |
+          mkdir -p offline-phone-reseller/android/app/src/main/assets
+          cp index.html three.module.min.js offline-phone-reseller/
+          cp app/src/main/assets/index.html app/src/main/assets/three.module.min.js offline-phone-reseller/android/app/src/main/assets/
+          cp app/src/main/AndroidManifest.xml offline-phone-reseller/android/
+          cat > offline-phone-reseller/README.txt <<'EOF'
+          SIMULATOR OF SMARTPHONE RESELLER — STAGE 1
+
+          WEB / GITHUB PAGES:
+          - Keep index.html and three.module.min.js in the same directory.
+          - Publish that directory as the GitHub Pages site root.
+          - All phone artwork is generated locally as SVG data images.
+          - Three.js is loaded from the local file, not from a CDN.
+
+          ANDROID WEBVIEW:
+          - Keep android/app/src/main/assets/index.html and three.module.min.js together.
+          - The Android WebView should load index.html through WebViewAssetLoader.
+          - Internet permission is not required for the game.
+
+          SAVE DATA:
+          - Existing localStorage key resellerSaveV1 is kept.
+          - Save format has version 2 with migration from the old format.
+          - Export / import is available in the in-game Settings tab.
+
+          STAGE 1 ONLY:
+          This package does not include the Stage 2 city expansion.
+          EOF
+          zip -qr offline-phone-reseller-stage1.zip offline-phone-reseller
+
+      - name: Upload complete source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-phone-reseller-stage1-source
+          path: offline-phone-reseller-stage1.zip
+          retention-days: 14
