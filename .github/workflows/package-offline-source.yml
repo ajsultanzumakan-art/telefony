@@ -12,6 +12,8 @@ on:
       - "assets/**"
       - ".github/workflows/build-apk.yml"
       - ".github/workflows/package-offline-source.yml"
+      - "scripts/**"
+      - "phones/**"
 
 jobs:
   package:
@@ -20,12 +22,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download and bundle real phone photos
+        run: python scripts/download_phone_photos.py
+
       - name: Assemble source package
         shell: bash
         run: |
           mkdir -p offline-phone-reseller/android-project
           mkdir -p offline-phone-reseller/web
           cp index.html three.module.min.js offline-phone-reseller/web/
+          cp -R phones offline-phone-reseller/web/phones
           cp settings.gradle.kts build.gradle.kts gradle.properties offline-phone-reseller/android-project/
           cp -R app offline-phone-reseller/android-project/
           mkdir -p offline-phone-reseller/android-project/assets
@@ -39,7 +45,8 @@ jobs:
           - Open the web/ directory.
           - Keep index.html and three.module.min.js in the same directory.
           - Publish the contents of web/ as the GitHub Pages site root.
-          - Phone artwork is generated locally as SVG data images.
+          - Real smartphone product photos are bundled in web/phones/ and app/src/main/assets/phones/.
+          - The images work offline after the game is installed or the source package is extracted.
           - Three.js is loaded locally; a network connection is not required.
 
           ANDROID PROJECT:
@@ -63,8 +70,8 @@ jobs:
           - Do not commit the keystore or passwords to the repository.
           - usesCleartextTraffic remains false.
 
-          STAGE 1 ONLY:
-          This package does not include the Stage 2 city expansion.
+          CITY UPDATE:
+          Includes an expanded coastal city, a human player model, and clearer mobile controls.
           EOF
 
       - name: Upload complete source package
