@@ -8,13 +8,26 @@ on:
       - 'gradle.properties'
       - '.github/workflows/build-apk.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Download and bundle real phone photos
+        run: python scripts/download_phone_photos.py
+      - name: Commit bundled photo assets
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add phones app/src/main/assets/phones
+          if ! git diff --cached --quiet; then
+            git commit -m "Bundle offline smartphone product photos"
+            git push
+          fi
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
