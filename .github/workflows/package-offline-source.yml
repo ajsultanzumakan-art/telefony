@@ -45,11 +45,10 @@ jobs:
           STAGE 1 ONLY:
           This package does not include the Stage 2 city expansion.
           EOF
-          zip -qr offline-phone-reseller-stage1.zip offline-phone-reseller
 
       - name: Upload complete source package
         uses: actions/upload-artifact@v4
         with:
           name: offline-phone-reseller-stage1-source
-          path: offline-phone-reseller-stage1.zip
+          path: offline-phone-reseller/
           retention-days: 14
