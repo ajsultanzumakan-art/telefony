@@ -67,21 +67,60 @@ h2{font-size:16px}
 <script type="module">
 let THREE=null;
 const $=id=>document.getElementById(id),fmt=n=>'$'+Math.floor(n).toLocaleString('en-US'),pick=a=>a[Math.floor(Math.random()*a.length)];
-const catalog=[['Apple',['iPhone 11','iPhone 12','iPhone 13','iPhone 14','iPhone 15','iPhone 15 Pro','iPhone SE 2022'],190,1050],['Samsung',['Galaxy A14','Galaxy A24','Galaxy A34','Galaxy A54','Galaxy S21','Galaxy S22','Galaxy S23','Galaxy S24 Ultra'],85,980],['Xiaomi',['Redmi Note 10','Redmi Note 12','Redmi Note 13','Xiaomi 13','Xiaomi 14'],70,720],['Google',['Pixel 6','Pixel 7a','Pixel 7 Pro','Pixel 8','Pixel 8 Pro'],130,800],['Huawei',['P30','P40','P50 Pro','Mate 40'],90,650],['Honor',['X8','Honor 90','Magic 5 Pro'],85,680],['OnePlus',['Nord 2','Nord 3','OnePlus 10 Pro','OnePlus 11'],110,760],['POCO',['M5','X5 Pro','F5','F6 Pro'],65,600],['Realme',['C55','11 Pro','GT Neo 3'],60,520],['Sony',['Xperia 5 III','Xperia 1 IV'],120,720],['Nothing',['Phone (1)','Phone (2)'],150,700],['Motorola',['Moto G84','Edge 40'],75,680],['ASUS',['ROG Phone 6','Zenfone 10'],170,900],['Nokia',['G60','X30'],45,360],['OPPO',['A78','Reno 8','Reno 10 Pro'],75,620],['Vivo',['V27','V29','X80 Pro','X100 Pro','X200 Pro','X300 Pro','X300 Ultra'],80,1450],['iQOO',['Z9','Z9 Turbo','Neo 9 Pro','Neo 10 Pro','iQOO 13','iQOO 15'],90,1350],['Redmi',['K70 Pro','K80 Pro'],120,850],['Tecno',['Camon 30 Premier','Phantom V Fold2'],70,700]];
+const catalog=[
+['Apple',['iPhone 12','iPhone 13','iPhone 14','iPhone 15','iPhone 15 Pro','iPhone 16 Pro','iPhone 16 Pro Max','iPhone 17 Pro','iPhone 17 Pro Max','iPhone 18 Pro','iPhone 18 Pro Max'],190,1900],
+['Samsung',['Galaxy S22 Ultra','Galaxy S23 Ultra','Galaxy S24 Ultra','Galaxy S25 Ultra','Galaxy S26','Galaxy S26+','Galaxy S26 Ultra','Galaxy Z Fold7','Galaxy Z Fold8 Ultra','Galaxy Z Flip7','Galaxy Z Flip8'],180,1850],
+['Xiaomi',['Xiaomi 13 Ultra','Xiaomi 14 Ultra','Xiaomi 15 Ultra','Xiaomi 17 Pro Max','Xiaomi 17 Ultra'],150,1650],
+['Redmi',['Redmi K70 Pro','Redmi K80 Pro','Redmi K90 Pro Max'],100,900],
+['Google',['Pixel 8 Pro','Pixel 9 Pro XL','Pixel 10 Pro XL','Pixel 11 Pro XL'],150,1350],
+['Huawei',['Pura 70 Ultra','Pura 80 Ultra','Mate 70 Pro','Mate 80 Pro'],130,1450],
+['Honor',['Magic 6 Pro','Magic 7 Pro','Magic 8 Pro','Magic V3','Magic V5'],130,1400],
+['OnePlus',['OnePlus 12','OnePlus 13','OnePlus 15'],140,1250],
+['POCO',['F6 Pro','F7 Ultra','F8 Ultra','F9 Ultra'],90,1000],
+['Realme',['GT 6 Pro','GT 7 Pro','GT 8 Pro'],90,1000],
+['Sony',['Xperia 1 VI','Xperia 1 VII'],170,1200],
+['Nothing',['Phone (2)','Phone (3)'],150,850],
+['Motorola',['Edge 50 Ultra','Edge 60 Ultra','Signature'],110,1100],
+['ASUS',['ROG Phone 8 Pro','ROG Phone 9 Pro'],180,1200],
+['OPPO',['Find X7 Ultra','Find X8 Ultra','Find X9 Pro','Find X9 Ultra'],150,1600],
+['Vivo',['X100 Pro','X200 Pro','X200 Ultra','X300 Pro','X300 Ultra'],150,1750],
+['iQOO',['Z9','Z9 Turbo','Neo 9 Pro','Neo 10 Pro','iQOO 13','iQOO 15','iQOO 15 Ultra'],100,1500],
+['Tecno',['Phantom V Fold2','Phantom V Fold3'],90,1000],
+['RedMagic',['RedMagic 10 Pro','RedMagic 11 Pro'],150,1300],
+['Nubia',['Z70 Ultra','Z80 Ultra'],130,1150]
+];
+const flagshipModels=[
+['Apple','iPhone 16 Pro Max'],['Apple','iPhone 17 Pro Max'],['Apple','iPhone 18 Pro'],['Apple','iPhone 18 Pro Max'],
+['Samsung','Galaxy S24 Ultra'],['Samsung','Galaxy S25 Ultra'],['Samsung','Galaxy S26 Ultra'],['Samsung','Galaxy Z Fold8 Ultra'],['Samsung','Galaxy Z Flip8'],
+['Xiaomi','Xiaomi 15 Ultra'],['Xiaomi','Xiaomi 17 Pro Max'],['Xiaomi','Xiaomi 17 Ultra'],
+['Google','Pixel 10 Pro XL'],['Google','Pixel 11 Pro XL'],
+['Huawei','Pura 80 Ultra'],['Huawei','Mate 80 Pro'],
+['Honor','Magic 7 Pro'],['Honor','Magic 8 Pro'],['Honor','Magic V5'],
+['OnePlus','OnePlus 13'],['OnePlus','OnePlus 15'],
+['OPPO','Find X8 Ultra'],['OPPO','Find X9 Pro'],['OPPO','Find X9 Ultra'],
+['Vivo','X200 Ultra'],['Vivo','X300 Pro'],['Vivo','X300 Ultra'],
+['iQOO','iQOO 13'],['iQOO','iQOO 15'],['iQOO','iQOO 15 Ultra'],
+['POCO','F8 Ultra'],['POCO','F9 Ultra'],
+['Realme','GT 7 Pro'],['Realme','GT 8 Pro'],
+['Sony','Xperia 1 VII'],['ASUS','ROG Phone 9 Pro'],
+['Motorola','Signature'],['Nothing','Phone (3)'],
+['RedMagic','RedMagic 10 Pro'],['RedMagic','RedMagic 11 Pro'],
+['Nubia','Z80 Ultra'],['Tecno','Phantom V Fold3']
+];
 const faults=[['Разбитый экран','Экран'],['Мёртвая батарея','Батарея'],['Неисправна плата','Плата'],['Повреждён корпус','Корпус'],['Не работает камера','Камера'],['Сломан разъём','Разъём']],partCost={Экран:55,Батарея:35,Плата:90,Корпус:30,Камера:45,Разъём:25};
 function imageFor(p){
  const key=String(p.model||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
  return "phones/models/"+key+".jpg";
 }
-const SAVE_VERSION=2;
+const SAVE_VERSION=3;
 const fresh=()=>({saveVersion:SAVE_VERSION,cash:500,clicks:0,earned:0,best:0,bought:0,sold:0,profit:0,rep:0,xp:0,inventory:[],parts:{},up:{click:0,repair:0,slots:0},tools:{screwdriver:true,spudger:true,heatGun:false,suctionCup:false,multimeter:false},settings:{musicVolume:.55,shadows:true,quality:"medium"},workshop:null,shop:[],ends:Date.now()+120000});let S=fresh();
 function save(){try{S.saveVersion=SAVE_VERSION;localStorage.setItem("resellerSaveV1",JSON.stringify(S))}catch(e){toast("Не удалось сохранить игру: память устройства заполнена")}}
 function load(){try{const raw=localStorage.getItem("resellerSaveV1");if(!raw)return;const old=JSON.parse(raw),base=fresh();S={...base,...old,saveVersion:SAVE_VERSION,up:{...base.up,...(old.up||{})},tools:{...base.tools,...(old.tools||{})},settings:{...base.settings,...(old.settings||{})},parts:{...(old.parts||{})},inventory:Array.isArray(old.inventory)?old.inventory:[],shop:Array.isArray(old.shop)?old.shop:[],workshop:old.workshop||null};for(const p of [...S.inventory,...S.shop]){p.visible=Array.isArray(p.visible)?p.visible:[];p.hidden=Array.isArray(p.hidden)?p.hidden:[];p.diagnosed=!!p.diagnosed}if(old.saveVersion!==SAVE_VERSION)save()}catch(e){console.warn("Save migration failed",e)}}
 function toast(s){let t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.tm);toast.tm=setTimeout(()=>t.classList.remove('show'),1800)}
 function setCash(v){S.cash=Math.max(0,Math.floor(v));save();header()}function earn(v){setCash(S.cash+v)}function spend(v){if(S.cash<v){toast('Недостаточно денег');return false}setCash(S.cash-v);return true}function lvl(){return 1+Math.floor(S.xp/100)}function xp(n){S.xp+=n;header()}
 function header(){$('cash').textContent=fmt(S.cash);$('lvl').textContent='⭐ Ур. '+lvl();$('rep').textContent='🏅 '+S.rep}
-function makePhone(i){let b=pick(catalog),market=Math.round(b[2]+Math.random()*(b[3]-b[2])),broken=Math.random()<.5,visible=[],hidden=[];if(broken){let n=Math.random()<.2?2:1;for(let j=0;j<n;j++){let f=pick(faults.filter(x=>!visible.includes(x)&&!hidden.includes(x)));(Math.random()<.38?hidden:visible).push(f)}}return{id:'p'+Date.now()+i+Math.random().toString(36).slice(2,6),brand:b[0],model:pick(b[1]),market,price:Math.max(25,Math.round(market*(broken?.34+Math.random()*.2:.65+Math.random()*.13))),visible,hidden,repaired:false}}
-function allFaults(p){return [...(p.visible||[]),...(p.hidden||[])]}function refreshShop(){S.shop=Array.from({length:47},(_,i)=>makePhone(i));S.ends=Date.now()+120000;save();shopUI();toast('Ассортимент обновлён')}
+function makePhone(i,forced=null){let b=forced?catalog.find(x=>x[0]===forced[0]):pick(catalog);if(!b)b=pick(catalog);let model=forced?forced[1]:pick(b[1]),market=Math.round(b[2]+Math.random()*(b[3]-b[2])),broken=Math.random()<.5,visible=[],hidden=[];if(broken){let n=Math.random()<.2?2:1;for(let j=0;j<n;j++){let f=pick(faults.filter(x=>!visible.includes(x)&&!hidden.includes(x)));(Math.random()<.38?hidden:visible).push(f)}}return{id:'p'+Date.now()+i+Math.random().toString(36).slice(2,6),brand:b[0],model,market,price:Math.max(25,Math.round(market*(broken?.34+Math.random()*.2:.65+Math.random()*.13))),visible,hidden,repaired:false}}
+function allFaults(p){return [...(p.visible||[]),...(p.hidden||[])]}function refreshShop(){const featured=[...flagshipModels].sort(()=>Math.random()-.5).slice(0,40);S.shop=[...featured.map((m,i)=>makePhone(i,m)),...Array.from({length:7},(_,i)=>makePhone(i+40))].sort(()=>Math.random()-.5);S.ends=Date.now()+120000;save();shopUI();toast('Ассортимент обновлён · флагманы в наличии')}
 function status(p){if((p.visible||[]).length)return '<span class="tag bad">Явная поломка</span>';if(!p.diagnosed)return '<span class="tag hidden">Не проверен</span>';return '<span class="tag good">Без видимых проблем</span>'}
 function modal(s){$('modal').innerHTML=s;$('modalbg').classList.add('show')}function close(){ $('modalbg').classList.remove('show') }$('modalbg').onclick=e=>{if(e.target===$('modalbg'))close()}
 function shopUI(){$('count').textContent=S.shop.length+' / 47 товаров';$('shopGrid').innerHTML=S.shop.map(p=>'<article class="phone" data-shop-card="'+p.id+'"><div class="ico"><span>📱</span><img src="'+imageFor(p)+'" alt="'+p.brand+' '+p.model+'" loading="lazy" onerror="this.remove()"></div><b>'+p.brand+' '+p.model+'</b><div class="price">'+fmt(p.price)+'</div>'+status(p)+'<div class="tiny">Рынок '+fmt(p.market)+'</div><button class="btn alt" data-look="'+p.id+'">🔍 Осмотреть</button><button class="btn" data-buy="'+p.id+'">Купить</button></article>').join('');$('shopGrid').querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>lookShop(b.dataset.look));$('shopGrid').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy))}
