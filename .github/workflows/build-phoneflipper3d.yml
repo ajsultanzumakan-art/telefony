@@ -75,10 +75,7 @@ jobs:
           sed -i 's/var passive_sales := min(cycles, staff_seller \* 2)/var passive_sales: int = mini(cycles, staff_seller * 2)/' "$RUNNER_TEMP/phoneflipper/scripts/game.gd"
           sed -i 's/var earned := passive_sales \* (55 + level \* 8)/var earned: int = passive_sales * (55 + level * 8)/' "$RUNNER_TEMP/phoneflipper/scripts/game.gd"
           test -f "$RUNNER_TEMP/phoneflipper/project.godot"
-          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip"
-          mkdir -p "$RUNNER_TEMP/phoneflipper/android/build"
-          unzip -q "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip" -d "$RUNNER_TEMP/phoneflipper/android/build"
-          touch "$RUNNER_TEMP/phoneflipper/android/.gdignore"
+          sed -i '/^\[rendering\]$/a textures/vram_compression/import_etc2_astc=true' "$RUNNER_TEMP/phoneflipper/project.godot"
           echo "GODOT_PROJECT=$RUNNER_TEMP/phoneflipper" >> "$GITHUB_ENV"
 
       - name: Configure Android export
@@ -102,7 +99,7 @@ jobs:
           EOF
           sed -i 's#keystore/debug=""#keystore/debug="'"$HOME"'/.android/debug.keystore"#' "$GODOT_PROJECT/export_presets.cfg"
           sed -i 's#gradle_build/use_gradle_build=false#gradle_build/use_gradle_build=true#' "$GODOT_PROJECT/export_presets.cfg"
-          sed -i 's#gradle_build/min_sdk="23"#gradle_build/min_sdk="23"#' "$GODOT_PROJECT/export_presets.cfg"
+          sed -i 's#gradle_build/min_sdk=""#gradle_build/min_sdk="23"#' "$GODOT_PROJECT/export_presets.cfg"
           sed -i 's#gradle_build/target_sdk=""#gradle_build/target_sdk="34"#' "$GODOT_PROJECT/export_presets.cfg"
           sed -i '/^\[preset\.0\.options\]$/a package/unique_name="com.ajsultanzumakan.phoneflipper3d"\npackage/name="Phone Flipper 3D"\nversion/code=1\nversion/name="1.0.0"' "$GODOT_PROJECT/export_presets.cfg"
 
