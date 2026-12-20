@@ -3,6 +3,7 @@ name: Build Phone Flipper 3D APK
 on:
   push:
     branches:
+      - main
       - phoneflipper3d-build
     paths:
       - "PhoneFlipper3D/**"
