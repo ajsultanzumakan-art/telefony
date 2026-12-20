@@ -1,0 +1,100 @@
+name: Build Phone Flipper 3D APK
+
+on:
+  push:
+    branches:
+      - phoneflipper3d-build
+    paths:
+      - "PhoneFlipper3D/**"
+      - ".github/workflows/build-phoneflipper3d.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    name: Export Android APK (Godot 4.3)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Download Godot 4.3 and export templates
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/templates"
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot" -maxdepth 2 -type f -name 'Godot_v4.3-stable_linux.x86_64' | head -n 1)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o "$RUNNER_TEMP/export-templates.tpz"
+          unzip -q "$RUNNER_TEMP/export-templates.tpz" -d "$RUNNER_TEMP/templates"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          cp -a "$RUNNER_TEMP/templates/templates/." "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Restore Godot project
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/phoneflipper"
+          base64 --decode "PhoneFlipper3D/project-source.zip.b64" > "$RUNNER_TEMP/phoneflipper-source.zip"
+          unzip -q "$RUNNER_TEMP/phoneflipper-source.zip" -d "$RUNNER_TEMP/phoneflipper"
+          test -f "$RUNNER_TEMP/phoneflipper/project.godot"
+          echo "GODOT_PROJECT=$RUNNER_TEMP/phoneflipper" >> "$GITHUB_ENV"
+
+      - name: Configure Android export
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+          sed -i 's#keystore/debug=""#keystore/debug="'"$HOME"'/.android/debug.keystore"#' "$GODOT_PROJECT/export_presets.cfg"
+          sed -i 's#gradle_build/target_sdk=""#gradle_build/target_sdk="34"#' "$GODOT_PROJECT/export_presets.cfg"
+          sed -i '/^\[preset\.0\.options\]$/a package/unique_name="com.ajsultanzumakan.phoneflipper3d"\npackage/name="Phone Flipper 3D"\nversion/code=1\nversion/name="1.0.0"' "$GODOT_PROJECT/export_presets.cfg"
+
+      - name: Import and export APK
+        shell: bash
+        run: |
+          set -euxo pipefail
+          "$GODOT_BIN" --headless --editor --path "$GODOT_PROJECT" --import --quit
+          "$GODOT_BIN" --headless --path "$GODOT_PROJECT" --export-debug "Android" "$GITHUB_WORKSPACE/PhoneFlipper3D.apk"
+          test -s "$GITHUB_WORKSPACE/PhoneFlipper3D.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneFlipper3D-APK
+          path: PhoneFlipper3D.apk
+          if-no-files-found: error
+          retention-days: 30
