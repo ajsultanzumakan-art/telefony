@@ -1,2 +1,11 @@
-Phone Flipper 3D Godot source is stored in project-source.zip.b64. The GitHub Actions workflow restores it and exports PhoneFlipper3D.apk with Godot 4.3.
-Android CI workflow now uses the runner's preinstalled SDK manager without the deprecated 'tools' package.
+# Phone Flipper 3D Android build
+
+The Godot 4.3 project source archive is stored in the three ordered parts:
+- `source-part-00.b64`
+- `source-part-01.b64`
+- `source-part-02.b64`
+
+The GitHub Actions workflow concatenates these parts, validates and unpacks the original ZIP, installs the Android export dependencies, then exports a debug-signed `PhoneFlipper3D.apk`.
+
+Workflow: **Build Phone Flipper 3D APK**.
+The APK is uploaded as the `PhoneFlipper3D-APK` artifact on each successful run.
