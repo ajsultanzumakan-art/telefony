@@ -98,9 +98,9 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
           sed -i 's#keystore/debug=""#keystore/debug="'"$HOME"'/.android/debug.keystore"#' "$GODOT_PROJECT/export_presets.cfg"
-          sed -i 's#gradle_build/use_gradle_build=false#gradle_build/use_gradle_build=true#' "$GODOT_PROJECT/export_presets.cfg"
-          sed -i 's#gradle_build/min_sdk=""#gradle_build/min_sdk="23"#' "$GODOT_PROJECT/export_presets.cfg"
-          sed -i 's#gradle_build/target_sdk=""#gradle_build/target_sdk="34"#' "$GODOT_PROJECT/export_presets.cfg"
+          sed -i 's#gradle_build/use_gradle_build=true#gradle_build/use_gradle_build=false#' "$GODOT_PROJECT/export_presets.cfg"
+          sed -i 's#gradle_build/min_sdk="23"#gradle_build/min_sdk=""#' "$GODOT_PROJECT/export_presets.cfg"
+          sed -i 's#gradle_build/target_sdk="34"#gradle_build/target_sdk=""#' "$GODOT_PROJECT/export_presets.cfg"
           sed -i '/^\[preset\.0\.options\]$/a package/unique_name="com.ajsultanzumakan.phoneflipper3d"\npackage/name="Phone Flipper 3D"\nversion/code=1\nversion/name="1.0.0"' "$GODOT_PROJECT/export_presets.cfg"
 
       - name: Import and export APK
