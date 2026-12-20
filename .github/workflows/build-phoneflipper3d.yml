@@ -56,7 +56,9 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p "$RUNNER_TEMP/phoneflipper"
-          base64 --decode "PhoneFlipper3D/project-source.zip.b64" > "$RUNNER_TEMP/phoneflipper-source.zip"
+          cat PhoneFlipper3D/source-part-*.b64 > "$RUNNER_TEMP/phoneflipper-source.zip.b64"
+          base64 --decode "$RUNNER_TEMP/phoneflipper-source.zip.b64" > "$RUNNER_TEMP/phoneflipper-source.zip"
+          unzip -tq "$RUNNER_TEMP/phoneflipper-source.zip"
           unzip -q "$RUNNER_TEMP/phoneflipper-source.zip" -d "$RUNNER_TEMP/phoneflipper"
           test -f "$RUNNER_TEMP/phoneflipper/project.godot"
           echo "GODOT_PROJECT=$RUNNER_TEMP/phoneflipper" >> "$GITHUB_ENV"
