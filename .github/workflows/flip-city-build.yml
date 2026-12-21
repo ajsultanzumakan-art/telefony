@@ -33,7 +33,7 @@ jobs:
           import re
           from pathlib import Path
           source = Path('FlipCity-Android/app/src/main/assets/index.html').read_text()
-          scripts = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>', source, re.S)
+          scripts = re.findall(r'<script[^>]*>(.*?)</script>', source, re.S)
           assert len(scripts) == 2, f'Expected 2 scripts, got {len(scripts)}'
           Path('/tmp/flipcity-main.js').write_text(scripts[0])
           Path('/tmp/flipcity-game.mjs').write_text(scripts[1])
