@@ -27,6 +27,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Check game JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('FlipCity-Android/app/src/main/assets/index.html').read_text()
+          scripts = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>', source, re.S)
+          assert len(scripts) == 2, f'Expected 2 scripts, got {len(scripts)}'
+          Path('/tmp/flipcity-main.js').write_text(scripts[0])
+          Path('/tmp/flipcity-game.mjs').write_text(scripts[1])
+          PY
+          node --check /tmp/flipcity-main.js
+          node --check /tmp/flipcity-game.mjs
       - name: Build debug APK
         working-directory: FlipCity-Android
         run: gradle --no-daemon assembleDebug
